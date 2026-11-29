@@ -1,0 +1,1214 @@
+BXC AGENCY SUITE PROMPT MAESTRO INTEGRAL PARA DESARROLLO EN WORDPRESS
+Versión consolidada: Core + 11 aplicaciones + plugin cliente DATA-LINK
+
+====================================================================== 1.
+OBJETIVO GENERAL
+======================================================================
+
+Desarrollar una suite profesional de aplicaciones para agencias
+digitales, implementada mediante plugins independientes de WordPress,
+coordinados por un plugin central denominado BXC-AGENCY-CORE.
+
+La plataforma permitirá administrar, generar, visualizar, organizar y
+monitorear recursos y servicios digitales desde una única interfaz
+Front-End.
+
+Todas las aplicaciones deben compartir identidad visual, componentes,
+navegación, seguridad, datos y servicios comunes. No desarrollar plugins
+aislados que implementen individualmente sus propios sistemas de
+interfaz, seguridad o gestión de clientes.
+
+La arquitectura debe permitir agregar nuevos módulos en el futuro sin
+modificar el núcleo ni afectar las aplicaciones existentes.
+
+La solución debe ser modular, escalable, segura, eficiente en memoria y
+compatible con instalaciones WordPress modernas.
+
+======================================================================
+2. ARQUITECTURA GENERAL
+======================================================================
+
+PLUGIN CENTRAL OBLIGATORIO - BXC-AGENCY-CORE
+
+APLICACIONES: 1. BXC-AGENCY-EMMS 2. BXC-AGENCY-QR 3. BXC-AGENCY-URL 4.
+BXC-AGENCY-QR-CARD 5. BXC-AGENCY-TIMEUP 6. BXC-AGENCY-DATA-VIEWER 7.
+BXC-AGENCY-ASSETS 8. BXC-AGENCY-TASKS 9. BXC-AGENCY-REPORTS 10.
+BXC-AGENCY-CAMPAIGNS
+
+PLUGIN INSTALABLE EN LOS SITIOS WORDPRESS DE LOS CLIENTES: -
+BXC-AGENCY-DATA-LINK
+
+El ecosistema estará compuesto por un Core central y diez aplicaciones
+de agencia, además del plugin cliente DATA-LINK.
+
+Cada aplicación debe poder instalarse, actualizarse, activarse y
+desactivarse independientemente.
+
+Las aplicaciones dependientes deben comprobar la existencia y versión
+mínima del Core antes de inicializarse. Si el Core no está disponible,
+mostrar un aviso administrativo comprensible, sin provocar errores
+fatales en WordPress.
+
+Implementar un sistema de registro de módulos que permita al Core
+detectar automáticamente las aplicaciones activas.
+
+Cada módulo debe declarar: - Identificador único. - Nombre. - Versión. -
+Versión mínima requerida del Core. - Descripción. - Icono. - Ruta de
+navegación. - Capacidades necesarias. - Estado de inicialización. -
+Servicios y funcionalidades que registra.
+
+No permitir que un módulo registre identificadores duplicados ni
+sobrescriba servicios de otro módulo sin un contrato explícito.
+
+======================================================================
+3. BXC-AGENCY-CORE
+======================================================================
+
+Será responsable de todos los servicios compartidos.
+
+3.1. DESIGN SYSTEM CENTRALIZADO
+
+Desarrollar un sistema de diseño único que controle la apariencia de
+todas las aplicaciones.
+
+Debe administrar: - Paleta de colores. - Tipografías. - Tamaños. -
+Espaciados. - Bordes y radios. - Sombras. - Iconografía. - Botones. -
+Inputs. - Selectores. - Tablas. - Tarjetas. - Modales. - Tooltips. -
+Menús. - Navegación. - Alertas. - Indicadores de estado. -
+Paginadores. - Componentes de carga. - Gráficos.
+
+Implementar variables CSS centralizadas y componentes reutilizables.
+
+Todos los módulos deben utilizar estos componentes. Ningún módulo debe
+redefinir estilos globales ni alterar los componentes de otras
+aplicaciones.
+
+Incorporar: - Modo claro. - Modo oscuro. - Diseño responsive. -
+Componentes accesibles. - Estados hover, focus, disabled, loading y
+error. - Escala tipográfica y espaciado consistentes.
+
+Los módulos pueden incorporar componentes especializados, pero deben
+respetar obligatoriamente las reglas visuales del Core.
+
+3.2. GESTIÓN DE USUARIOS Y SEGURIDAD
+
+Durante la activación inicial del Core: - Crear automáticamente el rol
+WordPress developer si no existe. - No duplicar el rol si ya existe. -
+Registrar las capacidades correspondientes. - Permitir acceso a
+administradores autorizados. - Crear una capacidad central de acceso a
+la suite. - Crear capacidades específicas para cada módulo.
+
+El acceso a toda la plataforma debe estar restringido exclusivamente a
+usuarios Developer y Administradores autorizados.
+
+No utilizar únicamente la comprobación del nombre del rol. Utilizar
+capacidades WordPress mediante current_user_can().
+
+El acceso debe verificarse en: - Dashboard. - Páginas Front-End. - REST
+API. - Operaciones AJAX. - Exportaciones. - Acciones de creación,
+modificación y eliminación.
+
+No considerar que ocultar botones o enlaces equivale a proteger una
+funcionalidad.
+
+Aplicar principio de mínimo privilegio, validación de permisos en
+servidor, nonces, sanitización, escapado, rate limiting y registro de
+operaciones sensibles.
+
+3.3. CLIENT MANAGER
+
+Crear un administrador centralizado de clientes.
+
+Debe permitir: - Crear, editar, archivar y eliminar clientes. - Buscar
+clientes. - Filtrar por estado. - Asignar sitios web. - Registrar razón
+social. - Registrar nombre comercial. - Registrar contactos. - Registrar
+correos electrónicos. - Registrar teléfonos. - Registrar
+observaciones. - Asociar aplicaciones y trabajos realizados.
+
+El directorio debe ser compartido por todos los módulos. No crear
+directorios independientes en cada plugin.
+
+Utilizar un CPT central para la administración de clientes y relaciones
+estructuradas mediante identificadores.
+
+Cada cliente tendrá una ficha central donde consultar sus recursos
+asociados: campañas, EMMS, QR, URL, QR Cards, monitoreos, tareas,
+activos e informes.
+
+3.4. URL & UTM ENGINE
+
+Desarrollar un servicio centralizado para construcción y validación de
+URLs.
+
+Debe permitir: - URL de destino. - utm_source. - utm_medium. -
+utm_campaign. - utm_term. - utm_content. - Parámetros personalizados. -
+Vista previa de URL resultante. - Copiar al portapapeles. - Validar
+sintaxis. - Detectar problemas de destino. - Realizar pruebas de
+conectividad cuando corresponda.
+
+Incorporar un generador asistido de campañas UTM.
+
+Cada módulo podrá utilizar este servicio sin implementar su propio
+constructor.
+
+La comprobación de destinos externos debe protegerse contra SSRF,
+bloqueando direcciones privadas, localhost, IP internas, redirecciones
+peligrosas y protocolos no permitidos.
+
+Distinguir entre: - URL sintácticamente válida. - Destino accesible. -
+Destino con error. - Destino no verificable.
+
+No confundir una respuesta HTTP correcta con una garantía de
+funcionamiento comercial del destino.
+
+3.5. MEDIA MANAGER
+
+Crear un sistema común para: - Administrar archivos generados. -
+Gestionar imágenes. - Crear miniaturas. - Optimizar imágenes. -
+Descargar archivos. - Asociar recursos con clientes, campañas y
+aplicaciones.
+
+Evitar cargar archivos originales de gran tamaño cuando solamente se
+necesite una miniatura.
+
+3.6. NOTIFICATION CENTER
+
+Sistema centralizado de notificaciones: - Notificaciones internas. -
+Alertas por correo. - Notificaciones por aplicación. - Niveles
+informativos, advertencia, críticos y satisfactorios. - Historial. -
+Preferencias de notificación. - Control de repetición y agrupación de
+alertas.
+
+3.7. SCHEDULER Y AUDIT MANAGER
+
+Implementar servicios centrales para: - Procesos programados. - Tareas
+asíncronas. - Reintentos. - Registro de errores. - Auditoría de
+operaciones importantes. - Registro de acciones de usuarios. - Limpieza
+automática de información temporal.
+
+Utilizar una cola de tareas confiable, preferentemente Action Scheduler,
+evitando depender exclusivamente de visitas al sitio para ejecutar
+procesos críticos.
+
+3.8. REGISTRO DE MÓDULOS Y EVENTOS
+
+Implementar: - Registro explícito de módulos. - Descubrimiento de
+módulos activos. - Contratos de servicios. - Hooks y eventos
+documentados. - Control de dependencias. - Compatibilidad de
+versiones. - Registro de errores de inicialización.
+
+Los módulos deben comunicarse mediante eventos y servicios públicos del
+Core, evitando dependencias rígidas entre plugins.
+
+3.9. SISTEMA CENTRAL DE RELACIONES
+
+Implementar un mecanismo central que permita asociar registros de
+distintos módulos.
+
+Cada relación debe contener: - Módulo de origen. - Identificador del
+registro de origen. - Módulo de destino. - Identificador del registro de
+destino. - Tipo de relación. - Fecha de creación. - Usuario responsable.
+
+Las relaciones deben ser trazables, no duplicadas y administradas
+mediante contratos del Core.
+
+======================================================================
+4. DASHBOARD PRINCIPAL
+======================================================================
+
+Crear una interfaz Front-End independiente del escritorio administrativo
+de WordPress.
+
+URL sugerida: /bxc-agency
+
+Será la puerta de entrada a toda la suite.
+
+Diseño: - Navegación lateral. - Identificación del usuario. - Acceso al
+dashboard. - Selector de aplicaciones. - Indicadores generales. - Área
+principal de trabajo. - Notificaciones. - Preferencias. - Cambio de
+tema.
+
+Agrupar la navegación:
+
+MARKETING Y GENERACIÓN - EMMS. - QR. - URL. - QR-CARD. - CAMPAIGNS.
+
+GESTIÓN Y PRODUCTIVIDAD - ASSETS. - TASKS.
+
+MONITOREO Y ANALÍTICA - TIMEUP. - DATA-VIEWER. - REPORTS.
+
+ADMINISTRACIÓN - Clientes. - Configuración. - Notificaciones. -
+Auditoría.
+
+Mostrar tarjetas de aplicaciones con: - Icono. - Nombre. -
+Descripción. - Cantidad de elementos administrados. - Estado general. -
+Acceso a la aplicación.
+
+Cada aplicación debe contar con una galería interna de trabajos
+realizados.
+
+Las galerías deben tener: - Paginación desde servidor. - Búsqueda. -
+Filtros. - Ordenamiento. - Miniaturas optimizadas. - Fecha de
+creación. - Cliente asociado. - Acciones disponibles. - Vista detallada.
+
+Nunca cargar todos los registros simultáneamente. Implementar consultas
+paginadas desde servidor y límites configurables.
+
+Indicadores globales: - Campañas activas. - Tareas pendientes. - Tareas
+atrasadas. - Emailings generados. - QR generados. - URLs creadas. -
+Recursos disponibles. - Sitios monitoreados. - Alertas críticas. -
+Últimos informes.
+
+No realizar consultas masivas a todos los módulos en cada carga.
+Utilizar servicios de resumen, consultas optimizadas y caché.
+
+======================================================================
+5. BXC-AGENCY-EMMS GENERADOR PROFESIONAL DE EMAILINGS
+======================================================================
+
+Crear un plugin especializado en generación de piezas de email
+marketing.
+
+Los emailings deben administrarse mediante un CPT propio.
+
+Cada emailing debe tener: - Nombre. - Cliente asociado. - Campaña
+asociada opcional. - Fecha. - Estado. - Miniatura. - URL de
+visualización. - Configuración. - Código HTML generado.
+
+5.1. EDITOR VISUAL
+
+Crear un editor Front-End que permita construir un emailing mediante
+filas y columnas.
+
+El usuario podrá: 1. Crear filas. 2. Definir ancho y alto de cada fila.
+3. Crear columnas dentro de las filas. 4. Definir ancho y alto de
+columnas. 5. Insertar imágenes. 6. Insertar textos. 7. Configurar
+enlaces. 8. Configurar márgenes. 9. Configurar alineaciones. 10.
+Configurar colores y fondos. 11. Duplicar elementos. 12. Eliminar
+elementos. 13. Reordenar filas y columnas.
+
+Las imágenes deben permitir: - URL o selección desde biblioteca. -
+Ancho. - Alto. - Texto alternativo. - Enlace de destino. - Alineación. -
+Comportamiento responsive.
+
+Los textos deben permitir: - Contenido. - Tipografía compatible. -
+Tamaño. - Color. - Alineación. - Interlineado. - Enlaces.
+
+Incorporar edición visual con vista previa en tiempo real.
+
+5.2. MOTOR DE GENERACIÓN HTML
+
+Generar HTML de email marketing con compatibilidad prioritaria para
+Outlook.
+
+Aplicar: - Maquetación basada en tablas. - CSS inline. - Anchos
+explícitos. - Imágenes con display:block. - Márgenes y paddings
+controlados. - Eliminación de espacios involuntarios. - Compatibilidad
+con clientes de correo tradicionales. - Diseño responsive mediante
+técnicas compatibles. - Declaración de codificación. - Texto
+alternativo. - Fallbacks apropiados. - Tratamiento de enlaces.
+
+No utilizar flexbox, CSS Grid ni JavaScript como dependencias del email
+final.
+
+Incorporar pruebas de compatibilidad y validación del HTML generado.
+
+5.3. URL Y UTM
+
+El emailing tendrá una URL general marcada.
+
+Si una imagen o enlace no tiene URL particular, utilizar la URL general.
+
+Cada elemento podrá sobrescribirla con su propio destino.
+
+Integrar URL & UTM Engine. Permitir heredar parámetros de campaña.
+
+5.4. PUBLICACIÓN Y EXPORTACIÓN
+
+Cada emailing tendrá una URL pública de previsualización, accesible sin
+iniciar sesión mediante identificador público aleatorio, revocable y no
+predecible.
+
+La URL debe mostrar exactamente el resultado final del emailing.
+
+Incorporar descarga ZIP con: - index.html. - Recursos locales cuando
+corresponda. - Imágenes necesarias. - Estructura organizada. - README
+con instrucciones.
+
+No incluir archivos innecesarios. Validar y sanear rutas para evitar
+vulnerabilidades de ZIP.
+
+======================================================================
+6. BXC-AGENCY-QR GENERADOR DE CÓDIGOS QR
+======================================================================
+
+Administrar cada QR mediante un CPT propio.
+
+Cada registro debe incluir: - Nombre. - Cliente. - Campaña opcional. -
+URL de destino. - UTM. - Estilo. - Color. - Fondo. - Tamaño. - Nivel de
+corrección. - Formato de exportación. - Fecha.
+
+Permitir generar distintos estilos: - QR clásico. - QR con colores. - QR
+con degradados. - QR con esquinas personalizadas. - QR con módulos
+estilizados. - QR con logotipo central, cuando sea técnicamente seguro.
+
+Garantizar legibilidad y capacidad de escaneo.
+
+Implementar validación automática del código generado.
+
+Incorporar vista previa pública y descargable.
+
+Permitir exportar ZIP con: - SVG. - PNG. - Información del QR. - URL de
+destino. - Configuración utilizada.
+
+Utilizar biblioteca QR confiable, integrada localmente y sin depender
+obligatoriamente de servicios externos.
+
+======================================================================
+7. BXC-AGENCY-URL GENERADOR DE URLS MARCADAS
+======================================================================
+
+Administrar cada URL mediante un CPT propio.
+
+Campos: - Nombre. - Cliente. - Campaña opcional. - URL original. -
+Parámetros UTM. - Parámetros personalizados. - URL resultante. - Fecha.
+
+Interfaz: - Constructor de parámetros. - Vista previa automática. -
+Copiar URL. - Abrir destino. - Verificar conectividad. - Mostrar
+resultado de validación.
+
+Indicar claramente: - URL válida. - Destino accesible. - Destino con
+error. - Destino no verificable.
+
+Incorporar historial y posibilidad de duplicar registros.
+
+======================================================================
+8. BXC-AGENCY-QR-CARD TARJETAS DIGITALES DE PRESENTACIÓN MEDIANTE QR
+======================================================================
+
+Crear un generador de tarjetas de presentación digitales.
+
+Administrar cada tarjeta mediante un CPT propio.
+
+Datos: - Nombre. - Apellido. - Cargo. - Empresa. - Teléfono. - Correo
+electrónico. - Sitio web. - Dirección. - Fotografía. - Logotipo. - Redes
+sociales. - Información adicional.
+
+Generar un QR que contenga una tarjeta de contacto compatible con el
+estándar vCard.
+
+Al escanear el código, el dispositivo debe ofrecer la incorporación del
+contacto a su agenda.
+
+Generar una página pública de presentación personal.
+
+Incorporar diferentes estilos de QR y diseños de tarjetas.
+
+Permitir: - Vista previa. - Compartir. - Descargar QR SVG. - Descargar
+QR PNG. - Descargar archivo VCF. - Descargar ZIP completo.
+
+El QR debe codificar los datos de contacto y no depender exclusivamente
+de conexión a Internet para obtenerlos.
+
+======================================================================
+9. BXC-AGENCY-TIMEUP MONITOREADOR DE SITIOS Y ENLACES
+======================================================================
+
+Desarrollar un sistema de monitoreo continuo de sitios web y URLs.
+
+Cada monitoreo debe ser un CPT propio.
+
+Datos: - Nombre del monitoreo. - Cliente. - URL. - Tipo de inspección. -
+Frecuencia. - Configuración. - Estado. - Última inspección. - Próxima
+inspección.
+
+9.1. TIPOS DE MONITOREO
+
+Implementar: 1. Disponibilidad HTTP/HTTPS. 2. Código de respuesta. 3.
+Tiempo de respuesta. 4. Certificado SSL. 5. Fecha de vencimiento SSL. 6.
+Redirecciones. 7. Resolución DNS. 8. Disponibilidad del dominio. 9.
+Cambios en el contenido. 10. Cambios en el código HTML. 11. Detección de
+patrones sospechosos. 12. Comprobación de cabeceras de seguridad. 13.
+Verificación de errores de conexión. 14. Detección de cambios
+inesperados.
+
+Los controles deben ser independientes y configurables.
+
+No presentar un análisis heurístico como certificación de seguridad o
+antivirus.
+
+Proteger el sistema contra SSRF, escaneos de redes privadas y destinos
+internos.
+
+9.2. FRECUENCIA
+
+Permitir seleccionar: - Cada 5 minutos. - Cada 15 minutos. - Cada 30
+minutos. - Cada hora. - Cada 6 horas. - Cada 12 horas. - Diario.
+
+Los intervalos mínimos deben respetar los recursos del servidor y la
+capacidad real de ejecución.
+
+9.3. DASHBOARD DE MONITOREO
+
+Diseñar interfaz de comando moderna, tecnológica y futurista,
+manteniendo el Design System central.
+
+Mostrar: - Sitios monitoreados. - Sitios disponibles. - Sitios con
+problemas. - Alertas críticas. - Tiempo promedio de respuesta. -
+Disponibilidad. - Últimas inspecciones. - Próximas inspecciones. -
+Evolución del estado. - Histórico del último mes.
+
+Cada monitoreo tendrá una página individual de detalle con: - Estado
+actual. - Gráficos históricos. - Disponibilidad. - Tiempo de
+respuesta. - SSL. - Historial de errores. - Historial de cambios. -
+Eventos. - Alertas. - Configuración.
+
+9.4. HISTORIAL
+
+Los registros detallados de monitoreo no deben superar los últimos tres
+meses.
+
+Implementar limpieza automática.
+
+Mantener estadísticas agregadas necesarias para tendencias, sin
+conservar indefinidamente todos los registros detallados.
+
+9.5. ALERTAS
+
+Configurar individualmente: - Tipos de alertas. - Nivel de gravedad. -
+Correo destinatario. - Notificación interna. - Frecuencia. -
+Repetición. - Recuperación del servicio.
+
+Evitar alertas repetitivas por el mismo incidente.
+
+Incorporar detección de recuperación y notificación de normalización.
+
+======================================================================
+10. BXC-AGENCY-DATA-LINK PLUGIN CLIENTE PARA SITIOS WORDPRESS EXTERNOS
+======================================================================
+
+Desarrollar un plugin independiente que se instalará en cada sitio web
+administrado por la agencia.
+
+Su función será recopilar y entregar información a
+BXC-AGENCY-DATA-VIEWER.
+
+No debe interferir con el funcionamiento normal de WordPress ni de
+Contact Form 7.
+
+10.1. CAPTURA DE CONTACT FORM 7
+
+Integrarse mediante hooks oficiales de Contact Form 7.
+
+Registrar los envíos exitosos sin modificar el flujo de envío.
+
+Capturar, cuando esté permitido: - Fecha. - Formulario. - Identificador
+del formulario. - Campaña. - Referente. - URL de origen. - UTM. - Estado
+del envío.
+
+Los últimos registros del mes deben estar disponibles para consulta.
+
+Implementar minimización de datos.
+
+No almacenar contraseñas, datos de pago ni información sensible
+innecesaria.
+
+Los últimos diez registros podrán incluir información adicional
+autorizada, con protección de datos personales.
+
+10.2. MÉTRICAS DEL SITIO
+
+Incorporar métricas de: - Visitas. - Sesiones. - Páginas vistas. -
+Páginas más consultadas. - Referentes. - Campañas. - Accesos por día. -
+Evolución mensual.
+
+Implementar medición propia ligera, sin depender obligatoriamente de
+Google Analytics.
+
+Diferenciar visitas, sesiones y páginas vistas.
+
+Incorporar exclusión de bots conocidos y evitar duplicaciones evidentes.
+
+10.3. ACTIVIDAD ADMINISTRATIVA
+
+Registrar: - Inicios de sesión. - Cierres de sesión. - Accesos
+administrativos. - Cambios importantes. - Modificaciones de contenido. -
+Instalaciones y actualizaciones de plugins. - Cambios de configuración
+relevantes.
+
+No registrar contraseñas, tokens ni información de autenticación.
+
+10.4. SEGURIDAD DE CONEXIÓN
+
+Cada instalación debe disponer de una KEYPASS independiente.
+
+La comunicación debe realizarse mediante HTTPS y autenticación
+criptográfica.
+
+Implementar: - Claves independientes por instalación. - Identificador
+único del sitio. - Autenticación HMAC. - Timestamp. - Nonce de un solo
+uso. - Protección contra replay. - Rotación de credenciales. -
+Revocación de acceso. - Limitación de solicitudes. - Registro de
+conexiones.
+
+La KEYPASS no debe transmitirse en texto plano en cada petición.
+
+La información debe entregarse únicamente a un BXC-AGENCY-DATA-VIEWER
+autorizado.
+
+El plugin debe ofrecer endpoint REST versionado para consulta de
+informes.
+
+No exponer públicamente los datos recopilados.
+
+======================================================================
+11. BXC-AGENCY-DATA-VIEWER CENTRO DE ANÁLISIS DE DATOS DE CLIENTES
+======================================================================
+
+Desarrollar un dashboard que permita conectar múltiples instalaciones de
+BXC-AGENCY-DATA-LINK.
+
+Cada instalación debe configurarse individualmente.
+
+Datos de conexión: - Nombre del cliente. - Nombre del sitio. - URL. -
+Identificador de instalación. - KEYPASS o credencial equivalente
+protegida. - Estado de conexión. - Última sincronización.
+
+Permitir: - Agregar instalaciones. - Editar conexiones. - Probar
+conexión. - Revocar credenciales. - Sincronizar. - Consultar informes. -
+Desactivar instalaciones.
+
+11.1. DASHBOARD GENERAL
+
+Mostrar: - Total de sitios. - Sitios conectados. - Sitios
+desconectados. - Total de registros recibidos. - Total de visitas. -
+Campañas activas. - Formularios recibidos. - Alertas. - Últimas
+sincronizaciones.
+
+11.2. INFORMES INDIVIDUALES
+
+FORMULARIOS Y CONVERSIONES: - Total de registros. - Registros por
+campaña. - Registros por referente. - Registros por día. - Distribución
+de formularios. - Últimos diez registros.
+
+TRÁFICO: - Visitas. - Sesiones. - Páginas vistas. - Páginas más
+consultadas. - Referentes. - Campañas. - Evolución diaria. - Comparación
+con períodos anteriores cuando existan datos.
+
+ACTIVIDAD ADMINISTRATIVA: - Usuarios administradores activos. - Inicios
+de sesión. - Modificaciones relevantes. - Actividad reciente.
+
+Incorporar gráficos, tablas y tarjetas estadísticas.
+
+La información debe filtrarse por fechas y períodos.
+
+11.3. SINCRONIZACIÓN
+
+Implementar: - Sincronización automática. - Sincronización manual. -
+Control de última sincronización. - Manejo de errores. - Reintentos. -
+Detección de datos duplicados. - Caché local. - Historial de
+sincronización.
+
+Los informes deben poder visualizarse sin consultar todos los sitios en
+tiempo real.
+
+La desconexión de un sitio no debe impedir visualizar sus últimos datos
+sincronizados.
+
+======================================================================
+12. BXC-AGENCY-ASSETS BIBLIOTECA CENTRAL DE RECURSOS DIGITALES
+======================================================================
+
+Desarrollar una biblioteca centralizada de archivos y recursos para toda
+la agencia.
+
+Su objetivo es evitar que cada aplicación tenga que administrar sus
+propias imágenes, documentos y archivos.
+
+12.1. TIPOS DE RECURSOS
+
+-   Imágenes.
+-   Fotografías.
+-   Logotipos.
+-   Documentos PDF.
+-   Documentos Office.
+-   Videos.
+-   Archivos ZIP.
+-   Archivos gráficos.
+-   Recursos descargables.
+-   Plantillas.
+-   Otros formatos configurables.
+
+12.2. ORGANIZACIÓN
+
+-   Carpetas.
+-   Colecciones.
+-   Categorías.
+-   Etiquetas.
+-   Clientes.
+-   Campañas.
+-   Proyectos.
+-   Aplicaciones asociadas.
+
+12.3. INFORMACIÓN DE CADA RECURSO
+
+-   Nombre.
+-   Descripción.
+-   Tipo MIME.
+-   Peso.
+-   Dimensiones.
+-   Fecha de incorporación.
+-   Usuario responsable.
+-   Cliente asociado.
+-   Campaña asociada.
+-   Aplicaciones que utilizan el recurso.
+
+12.4. FUNCIONES
+
+-   Subir archivos.
+-   Subir múltiples archivos.
+-   Arrastrar y soltar.
+-   Vista previa.
+-   Búsqueda.
+-   Filtros.
+-   Ordenamiento.
+-   Renombrar.
+-   Duplicar referencias.
+-   Descargar.
+-   Archivar.
+-   Eliminar con validación de dependencias.
+
+Implementar generación automática de miniaturas y versiones optimizadas.
+
+La biblioteca debe utilizar carga diferida y paginación desde servidor.
+
+No cargar archivos originales para representar galerías.
+
+12.5. INTEGRACIÓN
+
+Todos los módulos deben poder consultar y utilizar recursos de ASSETS
+mediante un servicio común.
+
+Ejemplos: - EMMS selecciona imágenes. - QR-CARD selecciona fotografías y
+logotipos. - CAMPAIGNS almacena material de campaña. - REPORTS incorpora
+gráficos y recursos corporativos.
+
+Los recursos deben conservar su relación original y permitir identificar
+dónde están siendo utilizados.
+
+No eliminar físicamente un archivo que tenga dependencias activas sin
+confirmación explícita.
+
+======================================================================
+13. BXC-AGENCY-TASKS SISTEMA DE GESTIÓN DE TAREAS Y PRODUCTIVIDAD
+======================================================================
+
+Desarrollar una herramienta para administrar el trabajo interno de la
+agencia.
+
+Debe funcionar como sistema de gestión de tareas independiente, pero
+conectado con clientes, campañas y aplicaciones.
+
+13.1. GESTIÓN DE TAREAS
+
+Cada tarea debe incluir: - Nombre. - Descripción. - Cliente. -
+Campaña. - Proyecto. - Responsable. - Colaboradores. - Fecha de
+creación. - Fecha de inicio. - Fecha de vencimiento. - Prioridad. -
+Estado. - Etiquetas. - Archivos asociados. - Comentarios. - Historial de
+modificaciones.
+
+13.2. ESTADOS
+
+-   Pendiente.
+-   En proceso.
+-   En revisión.
+-   Aprobada.
+-   Rechazada.
+-   Finalizada.
+-   Archivada.
+
+13.3. VISTAS
+
+-   Vista Kanban.
+-   Vista de lista.
+-   Vista calendario.
+-   Vista de cronograma.
+-   Vista por responsable.
+-   Vista por cliente.
+-   Vista por campaña.
+
+13.4. FUNCIONES
+
+-   Crear tareas.
+-   Asignar responsables.
+-   Asignar colaboradores.
+-   Establecer fechas.
+-   Crear subtareas.
+-   Crear dependencias entre tareas.
+-   Agregar comentarios.
+-   Adjuntar archivos.
+-   Registrar avances.
+-   Duplicar tareas.
+-   Reasignar.
+-   Filtrar.
+-   Buscar.
+-   Archivar.
+
+Incorporar indicadores de tareas atrasadas, pendientes y finalizadas.
+
+Implementar notificaciones ante asignaciones, vencimientos y cambios
+relevantes.
+
+13.5. INTEGRACIÓN
+
+Las aplicaciones podrán crear tareas vinculadas a sus propios registros.
+
+Ejemplos: - Una campaña puede generar tareas de producción. - Un
+emailing puede generar una tarea de revisión. - Una QR-CARD puede
+generar una tarea de aprobación. - Una alerta crítica de TIMEUP puede
+generar una tarea de revisión técnica. - Un informe de DATA-VIEWER puede
+generar tareas de optimización.
+
+Cada tarea debe conservar la referencia al módulo y registro que la
+originó.
+
+No duplicar información del registro original.
+
+======================================================================
+14. BXC-AGENCY-REPORTS GENERADOR DE INFORMES PROFESIONALES
+======================================================================
+
+Desarrollar un sistema centralizado para generar informes profesionales
+destinados a clientes de la agencia.
+
+Debe recibir información de los diferentes módulos.
+
+14.1. TIPOS DE INFORMES
+
+-   Informes de campañas.
+-   Informes de email marketing.
+-   Informes de QR.
+-   Informes de tráfico.
+-   Informes de conversiones.
+-   Informes de formularios.
+-   Informes de monitoreo.
+-   Informes de disponibilidad.
+-   Informes de actividad.
+-   Informes ejecutivos consolidados.
+
+14.2. CONSTRUCTOR DE INFORMES
+
+Permitir: - Crear informes. - Seleccionar cliente. - Seleccionar
+campaña. - Seleccionar período. - Seleccionar módulos de origen. -
+Seleccionar indicadores. - Ordenar secciones. - Incorporar textos
+explicativos. - Incorporar gráficos. - Incorporar tablas. - Incorporar
+imágenes. - Incorporar logotipo del cliente. - Guardar plantillas.
+
+14.3. DISEÑO
+
+Implementar plantillas: - Ejecutiva. - Técnica. - Marketing. -
+Monitoreo. - Personalizada.
+
+Los informes deben utilizar una identidad visual profesional y uniforme.
+
+14.4. EXPORTACIÓN
+
+Generar: - PDF. - HTML. - Vista previa pública opcional.
+
+Los PDF deben contar con: - Portada. - Identificación del cliente. -
+Período. - Resumen ejecutivo. - Indicadores. - Gráficos. - Tablas. -
+Conclusiones. - Fecha de generación.
+
+Permitir guardar versiones históricas de los informes.
+
+La generación debe ser asíncrona cuando el volumen de información lo
+requiera.
+
+Los informes deben mostrar la fecha de última actualización de sus datos
+y distinguir datos reales de estimaciones o métricas no disponibles.
+
+======================================================================
+15. BXC-AGENCY-CAMPAIGNS ADMINISTRADOR CENTRAL DE CAMPAÑAS DIGITALES
+======================================================================
+
+Desarrollar una aplicación que permita agrupar y coordinar todas las
+herramientas de la suite bajo una misma campaña.
+
+Este módulo será el centro de organización del trabajo de marketing.
+
+15.1. DATOS DE CAMPAÑA
+
+-   Nombre.
+-   Cliente.
+-   Descripción.
+-   Objetivos.
+-   Fecha de inicio.
+-   Fecha de finalización.
+-   Estado.
+-   Presupuesto opcional.
+-   Responsable.
+-   Archivos asociados.
+-   Etiquetas.
+-   Observaciones.
+
+15.2. ESTADOS
+
+-   Planificada.
+-   En preparación.
+-   Activa.
+-   Pausada.
+-   Finalizada.
+-   Archivada.
+
+15.3. RELACIONES
+
+Una campaña podrá relacionarse con múltiples registros de: - EMMS. -
+QR. - URL. - QR-CARD. - ASSETS. - TASKS. - TIMEUP. - DATA-VIEWER. -
+REPORTS.
+
+Las relaciones deben ser explícitas, trazables y no duplicar registros.
+
+Un recurso podrá asociarse a más de una campaña cuando corresponda.
+
+15.4. DASHBOARD DE CAMPAÑA
+
+Mostrar: - Datos generales. - Objetivos. - Estado. - Calendario. -
+Tareas pendientes. - Emailings relacionados. - Códigos QR. - URLs
+marcadas. - Recursos gráficos. - Sitios monitoreados. - Resultados
+disponibles. - Informes generados.
+
+15.5. SEGUIMIENTO
+
+Incorporar una vista cronológica de actividades: - Fechas importantes. -
+Publicaciones. - Tareas. - Generación de recursos. - Cambios. -
+Resultados.
+
+Permitir identificar rápidamente qué elementos están pendientes, activos
+o finalizados.
+
+15.6. INTEGRACIÓN UTM
+
+Utilizar URL & UTM Engine central.
+
+Cada campaña debe disponer de un identificador único y una configuración
+UTM predeterminada opcional.
+
+Los módulos que generen URLs podrán heredar los parámetros de campaña,
+permitiendo sobrescribirlos individualmente.
+
+No modificar automáticamente enlaces existentes sin autorización del
+usuario.
+
+======================================================================
+16. INTEGRACIÓN GLOBAL ENTRE MÓDULOS
+======================================================================
+
+BXC-AGENCY-CORE debe incorporar un sistema de relaciones entre
+aplicaciones.
+
+Implementar un mecanismo central de referencias que permita asociar
+registros de distintos módulos.
+
+Cada relación debe contener: - Módulo de origen. - Identificador del
+registro de origen. - Módulo de destino. - Identificador del registro de
+destino. - Tipo de relación. - Fecha de creación. - Usuario responsable.
+
+Evitar dependencias rígidas entre plugins.
+
+Las relaciones deben implementarse mediante contratos y servicios del
+Core.
+
+Incorporar eventos para comunicar acciones entre módulos.
+
+Ejemplos: - Al crear una campaña, permitir generar tareas. - Al crear un
+emailing, permitir asociarlo a una campaña. - Al generar un QR, permitir
+utilizar una URL de campaña. - Al detectar una caída en TIMEUP, permitir
+generar una tarea. - Al finalizar una campaña, permitir generar un
+informe. - Al crear un informe, permitir asociarlo al cliente y a la
+campaña.
+
+Las integraciones deben ser opcionales y configurables cuando la acción
+no sea obligatoria.
+
+======================================================================
+17. REQUISITOS TÉCNICOS GENERALES
+======================================================================
+
+Desarrollar siguiendo estándares WordPress.
+
+Utilizar: - PHP orientado a objetos. - Namespaces. - Clases
+independientes. - Autoloading. - WordPress REST API. - CPT cuando
+corresponda. - Tablas propias para información de alto volumen. - WP
+Cron / Action Scheduler. - JavaScript modular. - CSS centralizado. -
+Consultas optimizadas.
+
+Separar claramente: - Modelos. - Controladores. - Servicios. -
+Repositorios. - Interfaces. - API. - Seguridad. - Presentación.
+
+No mezclar lógica de negocio con plantillas visuales.
+
+Todas las operaciones sensibles deben ejecutarse en servidor.
+
+Implementar: - Nonces. - Capabilities. - Sanitización. - Validación. -
+Escapado de salida. - Prepared statements. - Control de acceso REST. -
+Protección CSRF. - Protección XSS. - Protección SQL Injection. -
+Protección SSRF. - Rate limiting.
+
+Evitar dependencias externas innecesarias.
+
+Las bibliotecas utilizadas deben estar documentadas y tener licencias
+compatibles con la distribución de los plugins.
+
+======================================================================
+18. GESTIÓN DE DATOS Y RENDIMIENTO
+======================================================================
+
+No utilizar CPT para almacenar grandes volúmenes de eventos,
+estadísticas o registros históricos.
+
+Utilizar tablas propias cuando el volumen o las consultas lo
+justifiquen.
+
+Implementar índices adecuados.
+
+Todas las galerías deben utilizar paginación real desde servidor.
+
+Las miniaturas deben generarse al crear o actualizar un recurso, no
+durante cada consulta del dashboard.
+
+Aplicar: - Lazy loading. - Caché. - Consultas limitadas. - Carga
+diferida de gráficos. - Optimización de imágenes. - Procesamiento
+asíncrono. - Limpieza automática. - Control de memoria.
+
+Evitar cargar información que el usuario no está visualizando.
+
+Las consultas deben ser medibles y optimizables. Evitar N+1 queries y
+consultas sin límites.
+
+======================================================================
+19. EXPERIENCIA DE USUARIO
+======================================================================
+
+Toda la suite debe sentirse como una única aplicación profesional.
+
+No deben existir diferencias visuales entre módulos.
+
+El usuario debe poder desplazarse entre herramientas sin experimentar
+cambios de interfaz.
+
+Utilizar: - Navegación uniforme. - Componentes compartidos. -
+Indicadores de carga. - Confirmaciones. - Mensajes de error claros. -
+Formularios consistentes. - Acciones rápidas. - Búsquedas. - Filtros. -
+Paginación.
+
+El diseño debe ser moderno, tecnológico, limpio y profesional.
+
+Evitar interfaces sobrecargadas. Priorizar información relevante,
+jerarquía visual y facilidad de uso.
+
+======================================================================
+20. INSTALACIÓN Y ACTUALIZACIONES
+======================================================================
+
+El Core debe encargarse de: - Registrar módulos. - Verificar
+dependencias. - Detectar incompatibilidades. - Mostrar versiones. -
+Informar actualizaciones. - Gestionar activación y desactivación. -
+Ejecutar migraciones.
+
+Cada plugin debe tener su propio sistema de instalación y actualización
+de base de datos.
+
+Las migraciones deben ser versionadas, idempotentes y seguras.
+
+La desactivación no debe eliminar información.
+
+La eliminación definitiva de datos debe requerir una acción explícita y
+documentada.
+
+No realizar operaciones destructivas durante una actualización.
+
+======================================================================
+21. SEGURIDAD, PRIVACIDAD Y OPERACIÓN
+======================================================================
+
+Aplicar principio de mínimo privilegio.
+
+Proteger endpoints públicos mediante tokens aleatorios, revocables y de
+alcance limitado.
+
+Las credenciales de DATA-LINK deben almacenarse protegidas y nunca
+exponerse en interfaces, logs o respuestas API.
+
+Implementar cifrado de secretos cuando sea viable, rotación, revocación
+y auditoría.
+
+Establecer políticas de retención para datos personales, registros de
+formularios y actividad administrativa.
+
+Permitir configurar retención y eliminación de información según las
+obligaciones legales aplicables.
+
+Evitar almacenar datos personales que no sean necesarios para el
+propósito de medición o reporte.
+
+Registrar consentimientos y avisos de privacidad cuando corresponda.
+
+No presentar métricas como exactas si son estimaciones o están afectadas
+por bloqueadores, cookies, bots o limitaciones del navegador.
+
+======================================================================
+22. PLAN DE DESARROLLO
+======================================================================
+
+Desarrollar por etapas, manteniendo desde el comienzo la arquitectura
+definitiva.
+
+ETAPA 1 — FOUNDATION - BXC-AGENCY-CORE. - Design System. - Access
+Manager. - Client Manager. - Dashboard. - API. - Notification Center. -
+Scheduler. - Audit Manager. - Sistema de relaciones entre módulos.
+
+ETAPA 2 — ORGANIZACIÓN - BXC-AGENCY-ASSETS. - BXC-AGENCY-TASKS. -
+BXC-AGENCY-CAMPAIGNS.
+
+ETAPA 3 — GENERADORES - BXC-AGENCY-URL. - BXC-AGENCY-QR. -
+BXC-AGENCY-QR-CARD. - BXC-AGENCY-EMMS.
+
+ETAPA 4 — MONITOREO - BXC-AGENCY-TIMEUP. - Alertas. - Historial. -
+Dashboard de monitoreo.
+
+ETAPA 5 — ANALÍTICA - BXC-AGENCY-DATA-LINK. - BXC-AGENCY-DATA-VIEWER. -
+Sincronización. - Informes de datos.
+
+ETAPA 6 — REPORTING - BXC-AGENCY-REPORTS. - Plantillas. - Exportación
+PDF. - Informes consolidados.
+
+ETAPA 7 — INTEGRACIÓN Y CALIDAD - Integraciones cruzadas. - Pruebas
+funcionales. - Pruebas de seguridad. - Pruebas de rendimiento. - Pruebas
+de compatibilidad. - Pruebas de instalación y actualización.
+
+======================================================================
+23. METODOLOGÍA DE DESARROLLO Y ENTREGA
+======================================================================
+
+No desarrollar prototipos aislados que luego deban ser reemplazados por
+la arquitectura definitiva.
+
+Implementar componentes funcionales y reutilizables desde el inicio.
+
+Antes de desarrollar cada módulo: 1. Revisar los servicios existentes
+del Core. 2. Identificar qué funcionalidades ya están disponibles. 3.
+Reutilizar los componentes existentes. 4. Definir nuevas entidades y
+relaciones. 5. Implementar la lógica. 6. Integrar la interfaz. 7.
+Ejecutar pruebas.
+
+No duplicar funcionalidades que ya existan en otros módulos.
+
+No introducir cambios que rompan la compatibilidad con módulos
+anteriores.
+
+Cada entrega debe incluir: - Plugin instalable. - Versión. - Archivos
+completos. - Migraciones necesarias. - Registro de cambios. - Pruebas
+funcionales. - Resultado de las pruebas. - Instrucciones de
+instalación. - Instrucciones de actualización.
+
+No entregar fragmentos de código como sustituto de un plugin funcional.
+
+No declarar una funcionalidad como terminada si solamente existe su
+interfaz visual.
+
+El agente de desarrollo debe informar claramente qué está implementado,
+qué está probado, qué está pendiente y qué limitaciones existen.
+
+======================================================================
+24. CRITERIOS DE ACEPTACIÓN FINAL
+======================================================================
+
+La plataforma se considerará funcional cuando:
+
+1.  El Core se instale sin errores.
+2.  El rol Developer se cree automáticamente.
+3.  Los usuarios no autorizados no puedan acceder.
+4.  Todos los módulos compartan el mismo Design System.
+5.  Los módulos se registren automáticamente.
+6.  Los clientes se administren desde un lugar central.
+7.  Todas las galerías tengan paginación.
+8.  Los generadores creen recursos funcionales.
+9.  Los archivos ZIP sean descargables y válidos.
+10. Los enlaces públicos funcionen con permisos controlados.
+11. TIMEUP ejecute inspecciones y registre resultados.
+12. DATA-LINK recopile información sin interferir con los sitios.
+13. DATA-VIEWER conecte múltiples instalaciones.
+14. Las conexiones estén autenticadas y protegidas.
+15. Los informes presenten información real y verificable.
+16. Las operaciones sensibles estén protegidas.
+17. ASSETS permita compartir recursos entre aplicaciones.
+18. TASKS gestione tareas vinculadas a clientes y módulos.
+19. CAMPAIGNS agrupe recursos y herramientas bajo campañas.
+20. REPORTS genere informes consolidados y exportables.
+21. Las relaciones entre registros no generen duplicaciones.
+22. La desactivación de un módulo no destruya datos de otros.
+23. Sea posible incorporar nuevas aplicaciones sin reconstruir el Core.
+
+======================================================================
+25. PRINCIPIOS ARQUITECTÓNICOS NO NEGOCIABLES
+======================================================================
+
+1.  BXC-AGENCY-CORE debe ser pequeño, estable y responsable de servicios
+    compartidos. No debe absorber la lógica de negocio de todos los
+    módulos.
+
+2.  Cada aplicación debe ser autónoma en su funcionamiento, pero
+    dependiente de los contratos de integración del Core.
+
+3.  Los datos de clientes se comparten mediante Client Manager.
+
+4.  Los estilos y componentes se comparten mediante Design System.
+
+5.  Los recursos se comparten mediante ASSETS.
+
+6.  Las tareas se administran mediante TASKS.
+
+7.  Las campañas se organizan mediante CAMPAIGNS.
+
+8.  Los informes se generan mediante REPORTS.
+
+9.  Las aplicaciones no deben compartir indiscriminadamente sus tablas
+    ni su lógica interna.
+
+10. Las relaciones deben ser explícitas, trazables y administradas por
+    servicios del Core.
+
+11. La seguridad debe verificarse en servidor en todas las operaciones.
+
+12. Las galerías, listados e historiales deben utilizar paginación y
+    límites reales.
+
+13. Los procesos pesados deben ejecutarse de forma asíncrona.
+
+14. La instalación, actualización y desactivación de cada módulo deben
+    ser independientes y seguras.
+
+15. No sacrificar seguridad, rendimiento ni mantenibilidad para acelerar
+    una demostración visual.
+
+======================================================================
+RESULTADO ESPERADO
+======================================================================
+
+Una plataforma integral de herramientas para agencias digitales,
+modular, escalable, segura, visualmente uniforme y completamente
+administrable desde el Front-End de WordPress.
+
+El resultado debe ser un ecosistema profesional de aplicaciones, no una
+colección de plugins independientes.
+
+La suite debe permitir gestionar clientes, campañas, recursos, tareas,
+emailings, códigos QR, URLs, tarjetas digitales, monitoreo de sitios,
+analítica e informes desde una experiencia única.
+
+La arquitectura debe permitir desarrollar e incorporar futuras
+aplicaciones sin reconstruir el núcleo.
+
+PRIMER OBJETIVO DE IMPLEMENTACIÓN: Desarrollar BXC-AGENCY-CORE como
+primera entrega instalable, con Design System, usuarios, clientes,
+dashboard, registro de módulos, servicios compartidos y seguridad
+funcionando y probados antes de comenzar los módulos de negocio.

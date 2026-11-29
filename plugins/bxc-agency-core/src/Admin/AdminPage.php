@@ -59,6 +59,13 @@ final class AdminPage {
 		echo '</p></div>';
 	}
 
+	private function updates_row(): string {
+		$u     = $this->c->get( 'updater' );
+		$auth  = defined( 'BXC_GITHUB_TOKEN' ) && '' !== (string) BXC_GITHUB_TOKEN ? 'con token' : 'sin token (repositorio público)';
+		$error = $u->last_error();
+		return 'GitHub ' . $u->repo() . ', ' . $auth . ( '' !== $error ? '. Última consulta fallida: ' . $error : '' );
+	}
+
 	public function render(): void {
 		global $wpdb;
 		$modules = $this->c->get( 'modules' )->all();
@@ -72,6 +79,7 @@ final class AdminPage {
 			'Action Scheduler'       => Scheduler::available() ? 'Disponible' : 'No disponible (se usa WP-Cron)',
 			'URL Front-End'          => Router::url(),
 			'Enlaces permanentes'    => '' === (string) get_option( 'permalink_structure' ) ? 'NO CONFIGURADOS (requeridos)' : 'OK',
+			'Actualizaciones'        => $this->updates_row(),
 		);
 		foreach ( Schema::tables() as $t ) {
 			$name                      = Schema::table( $t );

@@ -1,4 +1,4 @@
-# BXC Agency DATA-VIEWER 1.0.0
+# BXC Agency DATA-VIEWER 1.0.2
 
 Centro de análisis de los datos de los sitios de clientes conectados con BXC DATA-LINK. Módulo de **BXC Agency Suite**; requiere BXC Agency Core.
 
@@ -12,7 +12,7 @@ Centro de análisis de los datos de los sitios de clientes conectados con BXC DA
 3. Abrir `/bxc-agency/dataviewer`. Las capacidades (`bxc_dataviewer_view`, `bxc_dataviewer_edit`, `bxc_dataviewer_delete`, `bxc_dataviewer_personal`) se conceden a los roles Administrador y Developer; el acceso a la suite se controla en *Configuración → Acceso de usuarios*.
 
 ## Actualización
-Subir el ZIP nuevo y aceptar *Reemplazar la versión actual*. Los datos se conservan; versión instalada en `bxc_dataviewer_version`, esquema en `bxc_dataviewer_db_version` (migraciones automáticas con `dbDelta`).
+Desde GitHub con BXC Agency Core 1.4.0 o superior (*Escritorio > Actualizaciones*, admite actualizaciones automáticas). Manual: subir el ZIP nuevo y aceptar *Reemplazar la versión actual*. Los datos se conservan; versión instalada en `bxc_dataviewer_version`, esquema en `bxc_dataviewer_db_version` (migraciones automáticas con `dbDelta`).
 
 ## Desinstalación
 Desactivar no borra datos. Al **borrar** el plugin, los datos solo se eliminan si `bxc_dataviewer_delete_data` vale `1` (`wp option update bxc_dataviewer_delete_data 1`).

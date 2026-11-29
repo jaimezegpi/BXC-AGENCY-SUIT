@@ -2,10 +2,11 @@
 /**
  * Plugin Name:       BXC Agency ASSETS
  * Description:       Biblioteca central de recursos digitales de BXC Agency Suite: carpetas, colecciones, categorías, carga múltiple, miniaturas y trazabilidad de uso.
- * Version:           1.0.0
+ * Version:           1.0.1
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Requires Plugins:  bxc-agency-core
+ * Update URI:        https://github.com/jaimezegpi/bxc-agency-suit
  * Author:            BXC Agency
  * License:           GPL-2.0-or-later
  * Text Domain:       bxc-agency-assets
@@ -13,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BXC_ASSETS_VERSION', '1.0.0' );
+define( 'BXC_ASSETS_VERSION', '1.0.1' );
 define( 'BXC_ASSETS_FILE', __FILE__ );
 define( 'BXC_ASSETS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BXC_ASSETS_URL', plugin_dir_url( __FILE__ ) );

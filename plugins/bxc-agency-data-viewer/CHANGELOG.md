@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.2 — 2026-11-29
+- Cabecera `Update URI`: el plugin se actualiza desde GitHub Releases mediante BXC Agency Core 1.4.0 o superior (actualizador nativo y actualizaciones automáticas). Sin cambios funcionales ni de datos.
+
 ## 1.0.1 — 2026-11-29
 Corrección (Etapa 4). Sin cambios de esquema.
 - Panel general: el nombre del cliente de cada sitio no se mostraba (se leía un campo inexistente del cliente). Ahora usa el nombre comercial.

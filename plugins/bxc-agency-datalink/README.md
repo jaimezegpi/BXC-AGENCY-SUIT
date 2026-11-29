@@ -1,4 +1,4 @@
-# BXC DATA-LINK 1.0.0
+# BXC DATA-LINK 1.1.0
 
 Conector para sitios de clientes: recoge tráfico (sin cookies), formularios de Contact Form 7 y actividad administrativa, y los entrega de forma segura a **BXC Agency DATA-VIEWER**.
 
@@ -15,7 +15,9 @@ Conector para sitios de clientes: recoge tráfico (sin cookies), formularios de 
 4. En la suite: *Datos de clientes* → *Conectar sitio* → URL, identificador y KEYPASS → *Probar conexión* → *Conectar sitio*.
 
 ## Actualización
-Subir el ZIP nuevo y aceptar *Reemplazar la versión actual*. Migraciones automáticas (`bxc_dl_db_version`); credenciales y datos se conservan.
+**Desde 1.1.0, desde GitHub:** aparece en *Escritorio > Actualizaciones* cuando se publica una versión nueva; admite actualizaciones automáticas. No necesita el Core (trae su propio actualizador). Repositorio privado: `define( 'BXC_GITHUB_TOKEN', '…' );` en wp-config.php del sitio cliente.
+
+Manual: subir el ZIP nuevo y aceptar *Reemplazar la versión actual*. Migraciones automáticas (`bxc_dl_db_version`); credenciales y datos se conservan.
 
 ## Desinstalación
 Desactivar detiene la recolección y el mantenimiento. **Borrar** el plugin elimina tablas `bxc_dl_*`, opciones, credenciales, transitorios y tareas programadas.

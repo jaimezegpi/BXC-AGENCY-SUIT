@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0 — 2026-11-29
+- Actualizaciones desde GitHub Releases en el actualizador nativo de WordPress, con actualizaciones automáticas opcionales. Incluye su propio actualizador (`BXC\DataLink\Updater`, copia del del Core) porque el sitio cliente no tiene el Core. Mismas constantes: `BXC_GITHUB_TOKEN`, `BXC_UPDATER_REPO`, `BXC_UPDATER_AUTO`.
+- Sin cambios de datos ni de API.
+
 ## 1.0.0 — 2026-11-29
 Primera versión (Etapa 3).
 - Plugin **independiente** (no requiere la suite) que se instala en el sitio del cliente y expone sus datos a DATA-VIEWER.

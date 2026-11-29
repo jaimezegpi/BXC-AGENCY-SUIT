@@ -2,9 +2,10 @@
 /**
  * Plugin Name:       BXC Agency Core
  * Description:       Núcleo de BXC Agency Suite: Design System, acceso, clientes, relaciones, URL/UTM, media, notificaciones, scheduler, auditoría, registro de módulos y dashboard Front-End.
- * Version:           1.3.0
+ * Version:           1.4.0
  * Requires at least: 6.4
  * Requires PHP:      8.1
+ * Update URI:        https://github.com/jaimezegpi/bxc-agency-suit
  * Author:            BXC Agency
  * License:           GPL-2.0-or-later
  * Text Domain:       bxc-agency-core
@@ -13,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BXC_CORE_VERSION', '1.3.0' );
+define( 'BXC_CORE_VERSION', '1.4.0' );
 define( 'BXC_CORE_DB_VERSION', 1 );
 define( 'BXC_CORE_FILE', __FILE__ );
 define( 'BXC_CORE_DIR', plugin_dir_path( __FILE__ ) );

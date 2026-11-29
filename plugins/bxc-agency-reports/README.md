@@ -1,4 +1,4 @@
-# BXC Agency REPORTS 1.0.0
+# BXC Agency REPORTS 1.0.1
 
 Informes profesionales para clientes con datos reales de los módulos de BXC Agency Suite. Genera PDF y versión web, guarda cada versión con sus datos congelados y permite compartir un enlace revocable.
 

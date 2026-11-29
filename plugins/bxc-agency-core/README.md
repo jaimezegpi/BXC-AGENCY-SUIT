@@ -1,4 +1,4 @@
-# BXC Agency Core 1.2.0
+# BXC Agency Core 1.4.0
 
 Plugin central de **BXC Agency Suite**. Provee los servicios compartidos que usan todas las aplicaciones (EMMS, QR, URL, QR-CARD, TIMEUP, DATA-VIEWER, ASSETS, TASKS, REPORTS, CAMPAIGNS).
 
@@ -16,6 +16,9 @@ Plugin central de **BXC Agency Suite**. Provee los servicios compartidos que usa
    (o `wp cron event run --due-now`).
 
 ## Actualización
+**Desde 1.4.0, desde GitHub:** el Core y los módulos aparecen en *Escritorio > Actualizaciones* y en *Plugins* cuando se publica una versión nueva en el repositorio (GitHub Releases). Se actualizan con «Actualizar ahora» o con las actualizaciones automáticas nativas («Activar actualizaciones automáticas» en cada plugin). Ver «Actualizaciones desde GitHub» en el README del repositorio (token para repositorio privado y constantes).
+
+Manual:
 Desde 1.1.0: subir `bxc-agency-core-1.2.0.zip` y aceptar *Reemplazar la versión actual*. Sin migraciones de datos. Requerido por TIMEUP y DATA-VIEWER.
 
 Desde 1.0.0: subir `bxc-agency-core-1.1.0.zip` y aceptar *Reemplazar la versión actual*. Sin migraciones de datos. Actualizar el Core **antes** de instalar módulos de la Etapa 2 (requieren 1.1.0).

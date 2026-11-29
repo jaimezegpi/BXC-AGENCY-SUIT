@@ -1,0 +1,28 @@
+name: Publicar versiones
+
+# Al llegar a main un cambio en plugins/, publica una GitHub Release por cada plugin con versión nueva.
+# Los sitios con BXC Agency Core 1.4.0+ o DATA-LINK 1.1.0+ la ven en Escritorio > Actualizaciones.
+on:
+  push:
+    branches: [main]
+    paths: ['plugins/**', 'build.sh', 'tools/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comprobar sintaxis PHP
+        run: find plugins -name '*.php' -not -path '*/lib/*' -not -path '*/vendor/*' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: Generar ZIP y publicar versiones nuevas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/release.sh "$GITHUB_SHA"

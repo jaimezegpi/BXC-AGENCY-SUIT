@@ -1,4 +1,4 @@
-# BXC Agency EMMS 1.0.0
+# BXC Agency EMMS 1.0.1
 
 Generador profesional de emailings con editor visual y HTML compatible con Outlook, Gmail y móviles. Módulo de **BXC Agency Suite**; requiere BXC Agency Core.
 
@@ -12,7 +12,7 @@ Generador profesional de emailings con editor visual y HTML compatible con Outlo
 3. Abrir `/bxc-agency/emms`. Las capacidades (`bxc_emms_view`, `bxc_emms_edit`, `bxc_emms_delete`) se conceden a los roles Administrador y Developer. Otros usuarios: rol Developer, o asignar esas capacidades con un gestor de roles; el acceso a la suite se controla en *Configuración → Acceso de usuarios*.
 
 ## Actualización
-Subir el ZIP nuevo y aceptar *Reemplazar la versión actual*. Los datos se conservan; la versión instalada queda en la opción `bxc_emms_version`.
+Desde GitHub con BXC Agency Core 1.4.0 o superior (*Escritorio > Actualizaciones*, admite actualizaciones automáticas). Manual: subir el ZIP nuevo y aceptar *Reemplazar la versión actual*. Los datos se conservan; la versión instalada queda en la opción `bxc_emms_version`.
 
 ## Desinstalación
 Desactivar no borra datos. Al **borrar** el plugin, los datos solo se eliminan si la opción `bxc_emms_delete_data` vale `1` (`wp option update bxc_emms_delete_data 1`).

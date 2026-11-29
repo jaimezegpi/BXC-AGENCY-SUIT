@@ -47,6 +47,7 @@ final class Plugin {
 		$self->register_services();
 
 		$self->container->get( 'scheduler' )->boot();
+		$self->container->get( 'updater' )->boot();
 		add_action( 'init', array( ClientService::class, 'register_post_type' ), 5 );
 		( new Router( $self->container ) )->boot();
 		( new RestApi( $self->container ) )->boot();
@@ -84,6 +85,13 @@ final class Plugin {
 		$c->set( 'media', static fn( Container $c ) => new MediaManager( $c->get( 'events' ), $c->get( 'audit' ) ), 'core', MediaContract::class );
 		$c->set( 'notifications', static fn( Container $c ) => new NotificationCenter( $c->get( 'events' ) ), 'core', NotificationsContract::class );
 		$c->set( 'summary', static fn( Container $c ) => new SummaryService( $c->get( 'modules' ), $c->get( 'clients' ) ) );
+		// Actualizaciones desde GitHub para el Core y los módulos BXC. DATA-LINK activo trae su propio actualizador.
+		$c->set(
+			'updater',
+			static fn() => new \BXC\Core\Update\GitHubUpdater(
+				static fn( string $file ): bool => 0 === strpos( $file, 'bxc-agency-' ) && ! ( 'bxc-agency-datalink/bxc-agency-datalink.php' === $file && defined( 'BXC_DATALINK_VERSION' ) )
+			)
+		);
 		$this->container = $c;
 	}
 

@@ -15,6 +15,8 @@
 ## Filtros
 | Filtro | Uso |
 |---|---|
+| `bxc_updater_repo` | Repositorio `propietario/nombre` de las actualizaciones (por defecto `BXC_UPDATER_REPO` o `jaimezegpi/bxc-agency-suit`). |
+| `bxc_updater_token` | Token de GitHub para repositorios privados (por defecto `BXC_GITHUB_TOKEN`). |
 | `bxc_core_icons` | Añadir iconos SVG (no sobrescribe existentes; saneado con kses) |
 | `bxc_core_indicators` | Añadir indicadores al dashboard: `clave => [ etiqueta, id_modulo ]`; el valor sale de `summary()['metrics'][clave]` |
 | `bxc_core_public_route` | Atender rutas públicas bajo `/bxc-agency/…`. Devolver no-null tras enviar la respuesta. Preferir la clave `public` del registro (1.1.0) |

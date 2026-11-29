@@ -2,10 +2,11 @@
 /**
  * Plugin Name:       BXC Agency QR-CARD
  * Description:       Tarjetas digitales de presentación: vCard en código QR (funciona sin conexión), página pública personal, diseños y descargas SVG, PNG, VCF y ZIP.
- * Version:           1.0.0
+ * Version:           1.0.1
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Requires Plugins:  bxc-agency-core, bxc-agency-qr
+ * Update URI:        https://github.com/jaimezegpi/bxc-agency-suit
  * Author:            BXC Agency
  * License:           GPL-2.0-or-later
  * Text Domain:       bxc-agency-qr-card
@@ -13,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BXC_QRCARD_VERSION', '1.0.0' );
+define( 'BXC_QRCARD_VERSION', '1.0.1' );
 define( 'BXC_QRCARD_FILE', __FILE__ );
 define( 'BXC_QRCARD_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BXC_QRCARD_URL', plugin_dir_url( __FILE__ ) );

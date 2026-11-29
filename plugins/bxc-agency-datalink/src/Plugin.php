@@ -11,6 +11,9 @@ final class Plugin {
 		add_action( 'wp_enqueue_scripts', array( Tracker::class, 'enqueue' ) );
 		add_action( 'rest_api_init', array( Rest::class, 'register' ) );
 		add_action( Installer::CRON, array( Installer::class, 'maintenance' ) );
+		// Actualizaciones desde GitHub sin depender del Core (el sitio cliente no lo tiene).
+		$file = plugin_basename( BXC_DATALINK_FILE );
+		( new Updater( static fn( string $f ): bool => $f === $file ) )->boot();
 		if ( is_admin() ) {
 			Admin::boot();
 		}

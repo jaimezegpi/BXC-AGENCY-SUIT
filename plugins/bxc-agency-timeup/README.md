@@ -1,4 +1,4 @@
-# BXC Agency TIMEUP 1.0.0
+# BXC Agency TIMEUP 1.0.2
 
 Monitoreo de disponibilidad, rendimiento, seguridad y cambios de los sitios web de los clientes. Módulo de **BXC Agency Suite**; requiere BXC Agency Core.
 
@@ -12,7 +12,7 @@ Monitoreo de disponibilidad, rendimiento, seguridad y cambios de los sitios web 
 3. Abrir `/bxc-agency/timeup`. Las capacidades (`bxc_timeup_view`, `bxc_timeup_edit`, `bxc_timeup_delete`) se conceden a los roles Administrador y Developer; el acceso a la suite se controla en *Configuración → Acceso de usuarios*.
 
 ## Actualización
-Subir el ZIP nuevo y aceptar *Reemplazar la versión actual*. Los datos se conservan; versión instalada en `bxc_timeup_version`, esquema en `bxc_timeup_db_version` (migraciones automáticas con `dbDelta`).
+Desde GitHub con BXC Agency Core 1.4.0 o superior (*Escritorio > Actualizaciones*, admite actualizaciones automáticas). Manual: subir el ZIP nuevo y aceptar *Reemplazar la versión actual*. Los datos se conservan; versión instalada en `bxc_timeup_version`, esquema en `bxc_timeup_db_version` (migraciones automáticas con `dbDelta`).
 
 ## Desinstalación
 Desactivar no borra datos. Al **borrar** el plugin, los datos solo se eliminan si `bxc_timeup_delete_data` vale `1` (`wp option update bxc_timeup_delete_data 1`).

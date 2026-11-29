@@ -2,10 +2,11 @@
 /**
  * Plugin Name:       BXC Agency CAMPAIGNS
  * Description:       Administrador central de campañas digitales de BXC Agency Suite.
- * Version:           1.0.0
+ * Version:           1.0.1
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Requires Plugins:  bxc-agency-core
+ * Update URI:        https://github.com/jaimezegpi/bxc-agency-suit
  * Author:            BXC Agency
  * License:           GPL-2.0-or-later
  * Text Domain:       bxc-agency-campaigns
@@ -13,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BXC_CAMPAIGNS_VERSION', '1.0.0' );
+define( 'BXC_CAMPAIGNS_VERSION', '1.0.1' );
 define( 'BXC_CAMPAIGNS_FILE', __FILE__ );
 define( 'BXC_CAMPAIGNS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BXC_CAMPAIGNS_URL', plugin_dir_url( __FILE__ ) );

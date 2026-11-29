@@ -1,4 +1,4 @@
-# BXC Agency QR 1.0.0
+# BXC Agency QR 1.0.1
 
 Generador de códigos QR con estilos, logotipo y validación automática por decodificación. Módulo de **BXC Agency Suite**; requiere BXC Agency Core.
 
@@ -12,7 +12,7 @@ Generador de códigos QR con estilos, logotipo y validación automática por dec
 3. Abrir `/bxc-agency/qr`. Las capacidades (`bxc_qr_view`, `bxc_qr_edit`, `bxc_qr_delete`) se conceden a los roles Administrador y Developer. Otros usuarios: rol Developer, o asignar esas capacidades con un gestor de roles; el acceso a la suite se controla en *Configuración → Acceso de usuarios*.
 
 ## Actualización
-Subir el ZIP nuevo y aceptar *Reemplazar la versión actual*. Los datos se conservan; la versión instalada queda en la opción `bxc_qr_version`.
+Desde GitHub con BXC Agency Core 1.4.0 o superior (*Escritorio > Actualizaciones*, admite actualizaciones automáticas). Manual: subir el ZIP nuevo y aceptar *Reemplazar la versión actual*. Los datos se conservan; la versión instalada queda en la opción `bxc_qr_version`.
 
 ## Desinstalación
 Desactivar no borra datos. Al **borrar** el plugin, los datos solo se eliminan si la opción `bxc_qr_delete_data` vale `1` (`wp option update bxc_qr_delete_data 1`).

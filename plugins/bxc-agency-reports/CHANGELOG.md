@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.1 — 2026-11-29
+- Cabecera `Update URI`: el plugin se actualiza desde GitHub Releases mediante BXC Agency Core 1.4.0 o superior (actualizador nativo y actualizaciones automáticas). Sin cambios funcionales ni de datos.
+
 ## 1.0.0 — 2026-11-29
 Primera versión (Etapa 4). Requiere BXC Agency Core 1.3.0.
 - Informes (CPT `bxc_report`): título, subtítulo, tipo, diseño, cliente, campaña, período, estructura de secciones, marca, etiquetas y notas. Estados: borrador, generado, archivado.

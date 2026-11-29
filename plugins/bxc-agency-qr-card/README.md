@@ -1,4 +1,4 @@
-# BXC Agency QR-CARD 1.0.0
+# BXC Agency QR-CARD 1.0.1
 
 Tarjetas digitales de presentación con QR vCard y página pública personal. Módulo de **BXC Agency Suite**; requiere BXC Agency Core.
 
@@ -12,7 +12,7 @@ Tarjetas digitales de presentación con QR vCard y página pública personal. M�
 3. Abrir `/bxc-agency/qrcard`. Las capacidades (`bxc_qrcard_view`, `bxc_qrcard_edit`, `bxc_qrcard_delete`) se conceden a los roles Administrador y Developer. Otros usuarios: rol Developer, o asignar esas capacidades con un gestor de roles; el acceso a la suite se controla en *Configuración → Acceso de usuarios*.
 
 ## Actualización
-Subir el ZIP nuevo y aceptar *Reemplazar la versión actual*. Los datos se conservan; la versión instalada queda en la opción `bxc_qrcard_version`.
+Desde GitHub con BXC Agency Core 1.4.0 o superior (*Escritorio > Actualizaciones*, admite actualizaciones automáticas). Manual: subir el ZIP nuevo y aceptar *Reemplazar la versión actual*. Los datos se conservan; la versión instalada queda en la opción `bxc_qrcard_version`.
 
 ## Desinstalación
 Desactivar no borra datos. Al **borrar** el plugin, los datos solo se eliminan si la opción `bxc_qrcard_delete_data` vale `1` (`wp option update bxc_qrcard_delete_data 1`).

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 — 2026-11-29
+Actualizaciones desde GitHub. Compatible con 1.3.0 (sin cambios de esquema).
+- **GitHubUpdater** (servicio `updater`, `BXC\Core\Update\GitHubUpdater`): el Core y los módulos BXC aparecen en Escritorio > Actualizaciones y en Plugins cuando hay una versión nueva publicada como GitHub Release (etiqueta `{slug}-v{versión}`, adjunto `{slug}-{versión}.zip`). Funciona con las actualizaciones automáticas nativas de WordPress y con «Ver detalles» (notas de la versión).
+- Solo gestiona plugins con la cabecera `Update URI: https://github.com/jaimezegpi/bxc-agency-suit`; no consulta wordpress.org para ellos.
+- Una consulta a la API de GitHub para todos los plugins, en caché 6 h (15 min si falla). «Buscar de nuevo» en Actualizaciones vacía la caché.
+- Repositorio privado: constante `BXC_GITHUB_TOKEN` en wp-config.php. Otras constantes: `BXC_UPDATER_REPO` (otro repositorio), `BXC_UPDATER_AUTO` (true fuerza y false impide las actualizaciones automáticas). Filtros `bxc_updater_repo`, `bxc_updater_token`.
+- Fila «Actualizaciones» en el diagnóstico del escritorio (repositorio, token, último error).
+
 ## 1.3.0 — 2026-11-29
 Base para REPORTS (Etapa 4). Compatible con 1.2.0 (sin cambios de esquema).
 - `RecordsController`: permiso opcional `publish` para crear/revocar enlaces públicos (si no se indica, se usa `edit` como antes). REPORTS lo usa con `bxc_reports_publish`.

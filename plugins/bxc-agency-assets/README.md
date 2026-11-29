@@ -1,4 +1,4 @@
-# BXC Agency ASSETS 1.0.0
+# BXC Agency ASSETS 1.0.1
 
 Biblioteca central de recursos digitales reutilizables por todos los módulos. Módulo de **BXC Agency Suite**; requiere BXC Agency Core.
 
@@ -12,7 +12,7 @@ Biblioteca central de recursos digitales reutilizables por todos los módulos. M
 3. Abrir `/bxc-agency/assets`. Las capacidades (`bxc_assets_view`, `bxc_assets_edit`, `bxc_assets_delete`) se conceden a los roles Administrador y Developer. Otros usuarios: rol Developer, o asignar esas capacidades con un gestor de roles; el acceso a la suite se controla en *Configuración → Acceso de usuarios*.
 
 ## Actualización
-Subir el ZIP nuevo y aceptar *Reemplazar la versión actual*. Los datos se conservan; la versión instalada queda en la opción `bxc_assets_version`.
+Desde GitHub con BXC Agency Core 1.4.0 o superior (*Escritorio > Actualizaciones*, admite actualizaciones automáticas). Manual: subir el ZIP nuevo y aceptar *Reemplazar la versión actual*. Los datos se conservan; la versión instalada queda en la opción `bxc_assets_version`.
 
 ## Desinstalación
 Desactivar no borra datos. Al **borrar** el plugin, los datos solo se eliminan si la opción `bxc_assets_delete_data` vale `1` (`wp option update bxc_assets_delete_data 1`).

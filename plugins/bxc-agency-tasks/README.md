@@ -1,4 +1,4 @@
-# BXC Agency TASKS 1.0.0
+# BXC Agency TASKS 1.0.1
 
 Gestión de tareas y productividad del equipo. Módulo de **BXC Agency Suite**; requiere BXC Agency Core.
 
@@ -12,7 +12,7 @@ Gestión de tareas y productividad del equipo. Módulo de **BXC Agency Suite**; 
 3. Abrir `/bxc-agency/tasks`. Las capacidades (`bxc_tasks_view`, `bxc_tasks_edit`, `bxc_tasks_delete`) se conceden a los roles Administrador y Developer. Otros usuarios: rol Developer, o asignar esas capacidades con un gestor de roles; el acceso a la suite se controla en *Configuración → Acceso de usuarios*.
 
 ## Actualización
-Subir el ZIP nuevo y aceptar *Reemplazar la versión actual*. Los datos se conservan; la versión instalada queda en la opción `bxc_tasks_version`.
+Desde GitHub con BXC Agency Core 1.4.0 o superior (*Escritorio > Actualizaciones*, admite actualizaciones automáticas). Manual: subir el ZIP nuevo y aceptar *Reemplazar la versión actual*. Los datos se conservan; la versión instalada queda en la opción `bxc_tasks_version`.
 
 ## Desinstalación
 Desactivar no borra datos. Al **borrar** el plugin, los datos solo se eliminan si la opción `bxc_tasks_delete_data` vale `1` (`wp option update bxc_tasks_delete_data 1`).

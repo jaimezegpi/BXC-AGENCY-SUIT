@@ -2,10 +2,11 @@
 /**
  * Plugin Name:       BXC Agency TASKS
  * Description:       Gestión de tareas y productividad de BXC Agency Suite: Kanban, lista, calendario, cronograma, subtareas, dependencias, comentarios y notificaciones.
- * Version:           1.0.0
+ * Version:           1.0.1
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Requires Plugins:  bxc-agency-core
+ * Update URI:        https://github.com/jaimezegpi/bxc-agency-suit
  * Author:            BXC Agency
  * License:           GPL-2.0-or-later
  * Text Domain:       bxc-agency-tasks
@@ -13,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BXC_TASKS_VERSION', '1.0.0' );
+define( 'BXC_TASKS_VERSION', '1.0.1' );
 define( 'BXC_TASKS_FILE', __FILE__ );
 define( 'BXC_TASKS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BXC_TASKS_URL', plugin_dir_url( __FILE__ ) );

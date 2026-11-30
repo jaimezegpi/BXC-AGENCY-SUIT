@@ -169,7 +169,7 @@ final class Rest {
 	}
 
 	/** Exportación: dataset = report | breakdown | explore; format = csv | xlsx | pdf. */
-	public function export( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
+	public function export( \WP_REST_Request $r ) {
 		if ( ! RateLimiter::hit( 'statsexp:' . get_current_user_id(), 20 ) ) {
 			return new \WP_Error( 'bxc_rate_limited', 'Demasiadas exportaciones seguidas. Espere un minuto.', array( 'status' => 429 ) );
 		}
@@ -218,7 +218,7 @@ final class Rest {
 		return Host::raw( Export::csv( $sheets ), 'text/csv; charset=utf-8', $name . '.csv' );
 	}
 
-	public function funnel( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
+	public function funnel( \WP_REST_Request $r ) {
 		$f = Funnels::type()->get( (int) $r['id'] );
 		if ( ! $f ) {
 			return new \WP_Error( 'bxc_not_found', 'Embudo no encontrado.', array( 'status' => 404 ) );
@@ -226,7 +226,7 @@ final class Rest {
 		return new \WP_REST_Response( array( 'funnel' => $f ) + Funnels::compute( $f, self::q( $r ) ) );
 	}
 
-	public function send( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
+	public function send( \WP_REST_Request $r ) {
 		if ( ! RateLimiter::hit( 'statssend:' . get_current_user_id(), 6 ) ) {
 			return new \WP_Error( 'bxc_rate_limited', 'Demasiados envíos manuales. Espere un minuto.', array( 'status' => 429 ) );
 		}
@@ -243,7 +243,7 @@ final class Rest {
 		return is_wp_error( $res ) ? $res : new \WP_REST_Response( $res );
 	}
 
-	public function preview( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
+	public function preview( \WP_REST_Request $r ) {
 		$rec = Schedules::type()->get( (int) $r['id'] );
 		if ( ! $rec ) {
 			return new \WP_Error( 'bxc_not_found', 'Envío programado no encontrado.', array( 'status' => 404 ) );
@@ -287,7 +287,7 @@ final class Rest {
 		return new \WP_REST_Response( Migration::status() );
 	}
 
-	public function start_migration( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
+	public function start_migration( \WP_REST_Request $r ) {
 		$with_leads = (bool) filter_var( $r->get_param( 'with_leads' ), FILTER_VALIDATE_BOOLEAN );
 		if ( $with_leads && ! current_user_can( 'bxc_stats_leads' ) ) {
 			return new \WP_Error( 'bxc_forbidden', 'Importar leads requiere el permiso de acceso a leads.', array( 'status' => 403 ) );
@@ -322,7 +322,7 @@ final class Rest {
 		return self::paged( $items, $total, $per, $page );
 	}
 
-	public function lead( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
+	public function lead( \WP_REST_Request $r ) {
 		$l = Leads::get( (int) $r['id'] );
 		if ( ! $l ) {
 			return new \WP_Error( 'bxc_not_found', 'Lead no encontrado.', array( 'status' => 404 ) );
@@ -331,7 +331,7 @@ final class Rest {
 		return new \WP_REST_Response( $l );
 	}
 
-	public function update_lead( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
+	public function update_lead( \WP_REST_Request $r ) {
 		if ( ! Leads::get( (int) $r['id'] ) ) {
 			return new \WP_Error( 'bxc_not_found', 'Lead no encontrado.', array( 'status' => 404 ) );
 		}
@@ -344,7 +344,7 @@ final class Rest {
 		return new \WP_REST_Response( Leads::get( (int) $r['id'] ) );
 	}
 
-	public function delete_lead( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
+	public function delete_lead( \WP_REST_Request $r ) {
 		if ( ! Leads::delete( (int) $r['id'] ) ) {
 			return new \WP_Error( 'bxc_not_found', 'Lead no encontrado.', array( 'status' => 404 ) );
 		}
@@ -352,7 +352,7 @@ final class Rest {
 		return new \WP_REST_Response( array( 'deleted' => true ) );
 	}
 
-	public function export_leads( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
+	public function export_leads( \WP_REST_Request $r ) {
 		if ( ! current_user_can( 'bxc_stats_export' ) ) {
 			return new \WP_Error( 'bxc_forbidden', 'Exportar leads requiere también el permiso de exportación.', array( 'status' => 403 ) );
 		}

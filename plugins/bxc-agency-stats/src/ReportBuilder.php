@@ -376,7 +376,7 @@ final class ReportBuilder {
 	}
 
 	/** PDF con el motor de BXC REPORTS (dompdf) si está activo y disponible. */
-	public static function pdf( string $html, string $title ): string|\WP_Error {
+	public static function pdf( string $html, string $title ) {
 		if ( ! Host::module_active( 'reports' ) || ! class_exists( '\\BXC\\Reports\\Pdf' ) || ! \BXC\Reports\Pdf::available() ) {
 			return new \WP_Error( 'bxc_pdf_unavailable', 'El PDF requiere el módulo BXC REPORTS activo (motor dompdf).', array( 'status' => 409 ) );
 		}

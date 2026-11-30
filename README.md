@@ -2,7 +2,7 @@
 
 Suite modular de plugins WordPress para agencias: un Core con dashboard Front-End y módulos independientes que se integran entre sí.
 
-Requisitos: WordPress 6.4+, PHP 8.1+, enlaces permanentes activados (cualquier estructura distinta de «Simple»).
+Requisitos: WordPress 6.4+, PHP 8.1+, enlaces permanentes activados (cualquier estructura distinta de «Simple»). Excepción: `bxc-agency-stats` funciona solo (sin el Core) desde PHP 7.4.33.
 
 ## Plugins
 
@@ -20,7 +20,7 @@ Requisitos: WordPress 6.4+, PHP 8.1+, enlaces permanentes activados (cualquier e
 | `bxc-agency-data-viewer` | 1.0.1 | Datos de sitios cliente (tráfico, formularios, actividad) |
 | `bxc-agency-datalink` | 1.0.0 | Se instala en cada sitio cliente; API firmada para DATA-VIEWER (independiente del Core) |
 | `bxc-agency-reports` | 1.0.0 | Informes PDF/web con datos de todos los módulos |
-| `bxc-agency-stats` | 2.1.1 | Métricas del sitio: tráfico, campañas UTM, eventos configurables, conversiones, embudos, leads, informes y envíos programados por correo (sucesor de BXC-Stats 1.x). **Funciona también sin el Core** (panel en el escritorio de WordPress) |
+| `bxc-agency-stats` | 2.1.2 | Métricas del sitio: tráfico, campañas UTM, eventos configurables, conversiones, embudos, leads, informes y envíos programados por correo (sucesor de BXC-Stats 1.x). **Funciona también sin el Core** (panel en el escritorio de WordPress) |
 
 Todos los módulos requieren el Core, salvo `bxc-agency-datalink` (se instala en sitios cliente) y `bxc-agency-stats` (independiente o integrado según haya Core 1.3.0+).
 

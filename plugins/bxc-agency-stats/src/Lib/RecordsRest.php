@@ -13,7 +13,18 @@ final class RecordsRest {
 	public const NS = 'bxc/v1';
 
 	/** @param array{read:string,edit:string,delete:string} $caps */
-	public function __construct( private RecordStore $type, private string $base, private array $caps, private string $route_prefix ) {}
+	/** @var RecordStore */
+	private $type;
+	private string $base;
+	private array $caps;
+	private string $route_prefix;
+
+	public function __construct( RecordStore $type, string $base, array $caps, string $route_prefix ) {
+		$this->type         = $type;
+		$this->base         = $base;
+		$this->caps         = $caps;
+		$this->route_prefix = $route_prefix;
+	}
 
 	public static function page_args(): array {
 		return array(
@@ -64,7 +75,7 @@ final class RecordsRest {
 		return $rec;
 	}
 
-	private function out( mixed $r, int $status = 200 ): \WP_REST_Response|\WP_Error {
+	private function out( $r, int $status = 200 ) {
 		return is_wp_error( $r ) ? $r : new \WP_REST_Response( $this->present( $this->type->get( (int) $r ) ), $status );
 	}
 
@@ -84,24 +95,24 @@ final class RecordsRest {
 		return self::paged( array_map( array( $this, 'present' ), $items ), $tot, $page, $per );
 	}
 
-	public function show( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
+	public function show( \WP_REST_Request $r ) {
 		$rec = $this->type->get( (int) $r['id'] );
 		return $rec ? new \WP_REST_Response( $this->present( $rec ) ) : new \WP_Error( 'bxc_not_found', 'Registro no encontrado.', array( 'status' => 404 ) );
 	}
 
-	public function create( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
+	public function create( \WP_REST_Request $r ) {
 		return $this->out( $this->type->create( (array) $r->get_json_params() ), 201 );
 	}
 
-	public function update( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
+	public function update( \WP_REST_Request $r ) {
 		return $this->out( $this->type->update( (int) $r['id'], (array) $r->get_json_params() ) );
 	}
 
-	public function duplicate( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
+	public function duplicate( \WP_REST_Request $r ) {
 		return $this->out( $this->type->duplicate( (int) $r['id'] ), 201 );
 	}
 
-	public function delete( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
+	public function delete( \WP_REST_Request $r ) {
 		$res = $this->type->delete( (int) $r['id'], array( 'force' => rest_sanitize_boolean( $r->get_param( 'force' ) ) ) );
 		return is_wp_error( $res ) ? $res : new \WP_REST_Response( array( 'deleted' => true ) );
 	}

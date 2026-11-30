@@ -56,7 +56,7 @@ final class Funnels {
 		return $out;
 	}
 
-	public static function validate( array $d, ?array $current, array $input = array() ): array|\WP_Error {
+	public static function validate( array $d, ?array $current, array $input = array() ) {
 		if ( count( $d['steps'] ) < 2 ) {
 			return new \WP_Error( 'bxc_invalid', 'Un embudo necesita al menos 2 pasos.', array( 'status' => 400, 'field' => 'steps' ) );
 		}

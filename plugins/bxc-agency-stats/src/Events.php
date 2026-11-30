@@ -99,7 +99,7 @@ final class Events {
 		return mb_substr( str_replace( array( '<', '>', '{', '}', ';' ), '', $s ), 0, 300 );
 	}
 
-	public static function validate( array $d, ?array $current, array $input = array() ): array|\WP_Error {
+	public static function validate( array $d, ?array $current, array $input = array() ) {
 		$err = static fn( string $f, string $m ) => new \WP_Error( 'bxc_invalid', $m, array( 'status' => 400, 'field' => $f ) );
 		$d['key'] = self::sanitize_key( $d['key'] ?: $d['name'] );
 		if ( strlen( $d['key'] ) < 2 ) {

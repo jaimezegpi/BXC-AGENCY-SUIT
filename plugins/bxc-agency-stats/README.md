@@ -1,4 +1,4 @@
-# BXC Agency STATS 2.1.1
+# BXC Agency STATS 2.1.2
 
 Métricas completas del sitio donde se instala, sin depender de terceros: tráfico, adquisición, campañas UTM, comportamiento, audiencia, **eventos configurables por el usuario**, conversiones, embudos, leads atribuidos, informes descargables y **envíos programados por correo**.
 
@@ -6,7 +6,7 @@ Métricas completas del sitio donde se instala, sin depender de terceros: tráfi
 
 Sucesor de **BXC-Stats 1.x** (`github.com/jaimezegpi/bxc_stats`), reescrito por completo (ver «Migración desde 1.x»).
 
-Requiere WordPress 6.4+, PHP 8.1+ (con sodium, incluido por defecto) . Opcionales: BXC Agency Core 1.3.0+ (suite), REPORTS (PDF e informes de cliente), CAMPAIGNS (alcance por campaña), un plugin de formularios o WooCommerce (leads/compras).
+Requiere WordPress 6.4+ y **PHP 7.4.33+** (probado también en 8.2). La integración con la suite exige además el Core, que requiere PHP 8.1+: en servidores con PHP 7.4 u 8.0 STATS funciona siempre en modo independiente. Opcionales: BXC Agency Core 1.3.0+ (suite), REPORTS (PDF e informes de cliente), CAMPAIGNS (alcance por campaña), un plugin de formularios o WooCommerce (leads/compras).
 
 ## Modos de funcionamiento
 | | Independiente (sin Core) | Con BXC Agency Core 1.3.0+ |
@@ -23,7 +23,7 @@ Requiere WordPress 6.4+, PHP 8.1+ (con sodium, incluido por defecto) . Opcionale
 Ambos modos usan las mismas tablas, CPT, metadatos y el mismo cifrado (clave derivada de las salts de `wp-config.php`, o `BXC_SECRET_KEY`): al activar o retirar el Core, STATS detecta el cambio en la siguiente carga, mueve sus tareas al nuevo sistema y conserva eventos, embudos, envíos, leads y estadísticas. Si hay un Core anterior a 1.3.0, STATS funciona en modo independiente y lo avisa en el escritorio.
 
 ## Instalación y actualización
-1. Plugins → Añadir nuevo → Subir plugin → `bxc-agency-stats-2.1.1.zip` → Activar. No requiere ningún otro plugin.
+1. Plugins → Añadir nuevo → Subir plugin → `bxc-agency-stats-2.1.2.zip` → Activar. No requiere ningún otro plugin.
 2. La activación crea las tablas `{prefijo}bxc_stats_hits|sessions|daily|leads|deliveries` (migración versionada `bxc_stats_db_version`), la sal propia del sitio y concede los permisos a los administradores.
 3. Abra *Estadísticas* en el menú del escritorio (sin el Core) o en la suite (con el Core).
 4. **Si BXC-Stats 1.x está activo, desactívelo** (aparece un aviso). Sus datos se importan desde *Estadísticas → Ajustes*.
@@ -141,4 +141,6 @@ Qué cambia respecto a 1.x: sin `session_start()` ni `date_default_timezone_set(
 - Las integraciones con plugins de formularios usan sus hooks documentados; conviene una prueba manual con cada plugin real antes de producción.
 
 ## Pruebas
+Compatibilidad con PHP 7.4 (estática, con PHP 8.0+): `php tests/php74-compat.php bxc-agency-stats.php uninstall.php src/*.php src/Lib/*.php tests/integration.php` (sin tipos unión, `mixed`, `match`, `readonly`, `?->`, promoción en constructor, argumentos con nombre ni funciones de PHP 8 sin polyfill de WordPress).
+
 `wp eval-file wp-content/plugins/bxc-agency-stats/tests/integration.php` (usuario `admin`), en ambos modos: con STATS solo y con el Core activo. Ver `tests/RESULTS.md`.

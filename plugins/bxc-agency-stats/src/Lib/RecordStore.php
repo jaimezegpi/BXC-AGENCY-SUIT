@@ -11,19 +11,19 @@ defined( 'ABSPATH' ) || exit;
  * ni campañas, enlaces públicos ni historial. Al activar el Core, sus registros se leen sin migración.
  */
 final class RecordStore {
-	public readonly string $module;
-	public readonly string $post_type;
-	public readonly string $label;
-	public readonly string $event_prefix;
+	public string $module;
+	public string $post_type;
+	public string $label;
+	public string $event_prefix;
 	/** @var array<string,array<string,mixed>> */
-	public readonly array $fields;
+	public array $fields;
 	/** @var array<string,string> */
-	public readonly array $statuses;
-	public readonly string $default_status;
-	public readonly string $archived_status;
-	public readonly string $title_field;
+	public array $statuses;
+	public string $default_status;
+	public string $archived_status;
+	public string $title_field;
 	/** @var string[] */
-	public readonly array $search_fields;
+	public array $search_fields;
 	/** @var array<string,callable> */
 	private array $hooks;
 	private bool $female;
@@ -66,7 +66,7 @@ final class RecordStore {
 
 	/* ------------------------------------------------------------------ Saneamiento (idéntico al Core) */
 
-	private function sanitize_value( array $def, mixed $v ): mixed {
+	private function sanitize_value( array $def, $v ) {
 		if ( isset( $def['sanitize'] ) && is_callable( $def['sanitize'] ) ) {
 			return call_user_func( $def['sanitize'], $v );
 		}
@@ -104,21 +104,28 @@ final class RecordStore {
 		}
 	}
 
-	private function empty_value( array $def ): mixed {
+	private function empty_value( array $def ) {
 		if ( array_key_exists( 'default', $def ) ) {
 			return $def['default'];
 		}
-		return match ( $def['type'] ?? 'string' ) {
-			'tags', 'ids', 'json' => array(),
-			'int'                 => 0,
-			'float'               => null,
-			'bool'                => false,
-			default               => '',
-		};
+		switch ( $def['type'] ?? 'string' ) {
+			case 'tags':
+			case 'ids':
+			case 'json':
+				return array();
+			case 'int':
+				return 0;
+			case 'float':
+				return null;
+			case 'bool':
+				return false;
+			default:
+				return '';
+		}
 	}
 
 	/** @return array<string,mixed>|\WP_Error */
-	private function sanitize( array $input, ?array $current ): array|\WP_Error {
+	private function sanitize( array $input, ?array $current ) {
 		$out = array();
 		foreach ( $this->fields as $name => $def ) {
 			if ( array_key_exists( $name, $input ) ) {
@@ -149,7 +156,7 @@ final class RecordStore {
 
 	/* ------------------------------------------------------------------ Persistencia */
 
-	private function persist( int $id, array $d ): int|\WP_Error {
+	private function persist( int $id, array $d ) {
 		$index = array();
 		foreach ( $this->search_fields as $f ) {
 			$v       = $d[ $f ] ?? '';
@@ -179,7 +186,7 @@ final class RecordStore {
 		return $id;
 	}
 
-	public function create( array $input ): int|\WP_Error {
+	public function create( array $input ) {
 		$d = $this->sanitize( $input, null );
 		if ( is_wp_error( $d ) ) {
 			return $d;
@@ -196,7 +203,7 @@ final class RecordStore {
 		return $id;
 	}
 
-	public function update( int $id, array $input ): int|\WP_Error {
+	public function update( int $id, array $input ) {
 		$current = $this->get( $id );
 		if ( ! $current ) {
 			return new \WP_Error( 'bxc_not_found', 'Registro no encontrado.', array( 'status' => 404 ) );
@@ -258,7 +265,7 @@ final class RecordStore {
 		return $rec;
 	}
 
-	public function delete( int $id, array $opts = array() ): bool|\WP_Error {
+	public function delete( int $id, array $opts = array() ) {
 		$rec = $this->get( $id );
 		if ( ! $rec ) {
 			return new \WP_Error( 'bxc_not_found', 'Registro no encontrado.', array( 'status' => 404 ) );
@@ -278,7 +285,7 @@ final class RecordStore {
 		return true;
 	}
 
-	public function duplicate( int $id ): int|\WP_Error {
+	public function duplicate( int $id ) {
 		$rec = $this->get( $id );
 		if ( ! $rec ) {
 			return new \WP_Error( 'bxc_not_found', 'Registro no encontrado.', array( 'status' => 404 ) );

@@ -5,7 +5,7 @@ Fecha: 2026-11-30
 ## Paquete
 | ZIP | Versión | Requiere | Cambio |
 |---|---|---|---|
-| `bxc-agency-stats-2.1.1.zip` | 2.1.1 | Nada (opcional: Core 1.3.0+) | Funciona sin BXC Agency Core; con el Core se integra en la suite como en 2.0.0 |
+| `bxc-agency-stats-2.1.2.zip` | 2.1.2 | Nada (opcional: Core 1.3.0+) | Funciona sin BXC Agency Core; con el Core se integra en la suite como en 2.0.0 |
 
 Sin cambios de código en el Core ni en otros módulos. Documentación actualizada: `README.md` de la suite y `bxc-agency-core/docs/HOOKS.md`.
 
@@ -17,8 +17,10 @@ Sin cambios de código en el Core ni en otros módulos. Documentación actualiza
 - Se retiró la cabecera `Requires Plugins: bxc-agency-core`.
 - Sin la suite no están disponibles: PDF, clientes, campañas de la suite, fuentes de REPORTS y dashboard de la suite (la interfaz los oculta).
 
+- **PHP 7.4.33+** (2.1.2): sin sintaxis exclusiva de PHP 8. Con PHP 7.4 u 8.0 funciona en modo independiente (el Core requiere 8.1+).
+
 ## Instalación
-1. Plugins → Añadir nuevo → Subir plugin → `bxc-agency-stats-2.1.1.zip` → Activar. Desde 2.0.0 es una actualización directa.
+1. Plugins → Añadir nuevo → Subir plugin → `bxc-agency-stats-2.1.2.zip` → Activar. Desde 2.0.0 es una actualización directa.
 2. Sin el Core: recomendado un cron real del sistema que llame a `wp-cron.php` para envíos puntuales.
 
 ## Probado

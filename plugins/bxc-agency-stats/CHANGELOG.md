@@ -1,5 +1,13 @@
 # Changelog — BXC Agency STATS
 
+## 2.1.2 — 2026-11-30
+### Cambiado
+- **Requisito mínimo: PHP 7.4.33** (antes 8.1). Se retiran los tipos unión y `mixed` de las firmas (quedan en los docblocks), `readonly`, `match` y la promoción de propiedades en el constructor. Las funciones `str_contains`, `str_starts_with` y `str_ends_with` las aporta WordPress 5.9+ en PHP 7.4.
+- Con PHP 7.4 u 8.0 STATS funciona en modo independiente (el Core requiere PHP 8.1+).
+
+### Añadido
+- `tests/php74-compat.php`: comprobador estático de compatibilidad con PHP 7.4 (tokenizer de PHP 8).
+
 ## 2.1.1 — 2026-11-30
 ### Cambiado
 - Sin el Core, el panel es una página normal del escritorio de WordPress (Escritorio → *Estadísticas*, `admin.php?page=bxc-stats`) con el menú y la barra de WordPress intactos, en lugar de una pantalla completa en `/bxc-stats/stats`. Sus estilos quedan aislados en `#bxc-stats-root` (`Lib\ScopedCss`) y solo se cargan en esa página: no alteran el diseño del escritorio. Ya no requiere enlaces permanentes.

@@ -54,7 +54,7 @@ final class Export {
 	}
 
 	/** @return string|\WP_Error Bytes del XLSX. */
-	public static function xlsx( array $sheets ): string|\WP_Error {
+	public static function xlsx( array $sheets ) {
 		if ( ! self::xlsx_available() ) {
 			return new \WP_Error( 'bxc_xlsx_unavailable', 'El servidor no tiene ZipArchive: use CSV.', array( 'status' => 500 ) );
 		}

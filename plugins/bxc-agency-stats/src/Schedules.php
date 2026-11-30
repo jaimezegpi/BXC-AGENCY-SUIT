@@ -64,7 +64,7 @@ final class Schedules {
 		return array_slice( array_values( array_unique( array_filter( $list, 'is_email' ) ) ), 0, (int) Settings::get( 'max_recipients' ) );
 	}
 
-	public static function validate( array $d, ?array $current, array $input = array() ): array|\WP_Error {
+	public static function validate( array $d, ?array $current, array $input = array() ) {
 		$emails = self::emails( (string) $d['recipients'] );
 		if ( ! $emails ) {
 			return new \WP_Error( 'bxc_invalid', 'Indique al menos un correo de destino válido.', array( 'status' => 400, 'field' => 'recipients' ) );
@@ -232,7 +232,7 @@ final class Schedules {
 	 * @param string[]|null $override Destinatarios alternativos (envío de prueba).
 	 * @return array{status:string,delivery_id:int,error?:string}|\WP_Error
 	 */
-	public static function send( int $id, string $trigger = 'cron', ?array $override = null ): array|\WP_Error {
+	public static function send( int $id, string $trigger = 'cron', ?array $override = null ) {
 		$rec = self::type()->get( $id );
 		if ( ! $rec ) {
 			return new \WP_Error( 'bxc_not_found', 'Envío programado no encontrado.', array( 'status' => 404 ) );

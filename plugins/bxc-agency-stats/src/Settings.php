@@ -85,7 +85,7 @@ final class Settings {
 		self::$cache = null;
 	}
 
-	public static function get( string $key ): mixed {
+	public static function get( string $key ) {
 		return self::all()[ $key ] ?? null;
 	}
 

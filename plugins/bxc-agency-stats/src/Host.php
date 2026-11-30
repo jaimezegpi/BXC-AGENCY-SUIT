@@ -61,7 +61,7 @@ final class Host {
 
 	/* ------------------------------------------------------------------ Auditoría, errores y avisos */
 
-	public static function audit( string $module, string $action, string $message, string $object_type = '', string|int $object_id = '', array $context = array() ): void {
+	public static function audit( string $module, string $action, string $message, string $object_type = '', $object_id = '', array $context = array() ): void {
 		if ( self::core() ) {
 			bxc_core_service( 'audit' )->log( $module, $action, $message, $object_type, $object_id, $context );
 			return;

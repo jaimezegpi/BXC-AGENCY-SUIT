@@ -1,4 +1,8 @@
-# Resultados de pruebas — BXC Agency STATS 2.1.1
+# Resultados de pruebas — BXC Agency STATS 2.1.2
+
+## PHP 7.4 (2.1.2)
+- **Sintaxis**: `tests/php74-compat.php` sobre los 36 archivos PHP → compatible. Control: detecta los 31 casos de la versión 2.1.1 y 10/10 construcciones de PHP 8 en un archivo de prueba.
+- **Ejecución en PHP 7.4.33: pendiente.** En este entorno solo hay PHP 8.2; la suite funcional se ejecutó en 8.2 tras la conversión (119/119 sin Core, 111/111 con Core). Antes de producción en un servidor con 7.4: `wp eval-file wp-content/plugins/bxc-agency-stats/tests/integration.php`.
 
 **Estado: ejecutadas, 0 fallos.** Fecha: 2026-11-30.
 

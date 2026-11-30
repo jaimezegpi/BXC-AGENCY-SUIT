@@ -45,7 +45,7 @@ final class Migration {
 		return function_exists( 'bxc_stats_add_unique_visit' );
 	}
 
-	public static function start( bool $with_leads ): array|\WP_Error {
+	public static function start( bool $with_leads ) {
 		if ( ! self::exists() ) {
 			return new \WP_Error( 'bxc_not_found', 'No se encontró la tabla de BXC-Stats 1.x en este sitio.', array( 'status' => 404 ) );
 		}

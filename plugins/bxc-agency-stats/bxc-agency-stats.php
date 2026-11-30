@@ -2,9 +2,9 @@
 /**
  * Plugin Name:       BXC Agency STATS
  * Description:       Métricas completas del sitio (sin depender de terceros): visitas, sesiones, fuentes, campañas UTM, dispositivos, eventos configurables, conversiones, embudos, leads atribuidos, informes y envíos programados por correo. Funciona solo o integrado en BXC Agency Suite (con BXC Agency Core). Sucesor de BXC-Stats 1.x.
- * Version:           2.1.1
+ * Version:           2.1.2
  * Requires at least: 6.4
- * Requires PHP:      8.1
+ * Requires PHP:      7.4
  * Author:            BXC Agency · Jaime A. Zegpi B.
  * License:           GPL-2.0-or-later
  * Text Domain:       bxc-agency-stats
@@ -12,7 +12,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BXC_STATS_VERSION', '2.1.1' );
+define( 'BXC_STATS_VERSION', '2.1.2' );
 define( 'BXC_STATS_FILE', __FILE__ );
 define( 'BXC_STATS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BXC_STATS_URL', plugin_dir_url( __FILE__ ) );

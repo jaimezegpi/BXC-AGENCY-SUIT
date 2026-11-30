@@ -20,6 +20,7 @@ Requisitos: WordPress 6.4+, PHP 8.1+, enlaces permanentes activados (cualquier e
 | `bxc-agency-data-viewer` | 1.0.1 | Datos de sitios cliente (tráfico, formularios, actividad) |
 | `bxc-agency-datalink` | 1.0.0 | Se instala en cada sitio cliente; API firmada para DATA-VIEWER (independiente del Core) |
 | `bxc-agency-reports` | 1.0.0 | Informes PDF/web con datos de todos los módulos |
+| `bxc-agency-stats` | 2.0.0 | Métricas del sitio: tráfico, campañas UTM, eventos configurables, conversiones, embudos, leads, informes y envíos programados por correo (sucesor de BXC-Stats 1.x) |
 
 Cada plugin incluye `README.md`, `CHANGELOG.md`, `readme.txt`, `tests/` y `tests/RESULTS.md`.
 

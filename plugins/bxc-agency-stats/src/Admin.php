@@ -1,7 +1,6 @@
 <?php
 namespace BXC\Stats;
 
-use BXC\Core\Frontend\Router;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -26,7 +25,7 @@ final class Admin {
 			printf(
 				'<div class="notice notice-warning"><p><strong>BXC Agency STATS:</strong> %s <a href="%s">%s</a></p></div>',
 				esc_html( 'BXC-Stats 1.x sigue activo. Desactívelo para no medir dos veces (inicia sesiones PHP en cada visita y su API sin protección). Sus datos pueden importarse desde Estadísticas → Ajustes.' ),
-				esc_url( Router::url( 'stats/settings' ) ),
+				esc_url( Host::url( 'stats/settings' ) ),
 				esc_html( 'Ir a Ajustes' )
 			);
 		}
@@ -71,7 +70,7 @@ final class Admin {
 					printf( '<tr><td>%s</td><td style="text-align:right"><strong>%s</strong>%s</td></tr>', esc_html( $l ), esc_html( number_format_i18n( $c[ $k ], 'conv_rate' === $k ? 2 : 0 ) ), $delta ); // phpcs:ignore -- $delta escapado arriba.
 				}
 				echo '</tbody></table>';
-				printf( '<p><a class="button button-primary" href="%s">%s</a></p>', esc_url( Router::url( 'stats' ) ), esc_html( 'Abrir estadísticas' ) );
+				printf( '<p><a class="button button-primary" href="%s">%s</a></p>', esc_url( Host::url( 'stats' ) ), esc_html( 'Abrir estadísticas' ) );
 			}
 		);
 	}

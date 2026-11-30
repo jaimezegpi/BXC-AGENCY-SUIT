@@ -1,8 +1,7 @@
 <?php
 namespace BXC\Stats;
 
-use BXC\Core\Frontend\Router;
-use BXC\Core\Security\Crypto;
+use BXC\Stats\Lib\Crypto;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -103,19 +102,19 @@ final class Leads {
 		);
 		$id = (int) $wpdb->insert_id;
 		if ( $id ) {
-			bxc_core_service( 'events' )->emit( 'stats.lead.created', array( 'id' => $id, 'form' => $ref, 'source' => $source, 'channel' => $row['channel'] ?? '', 'utm_campaign' => $utm['utm_campaign'] ) );
-			bxc_core_service( 'notifications' )->notify(
+			Host::emit( 'stats.lead.created', array( 'id' => $id, 'form' => $ref, 'source' => $source, 'channel' => $row['channel'] ?? '', 'utm_campaign' => $utm['utm_campaign'] ) );
+			Host::notify(
 				array(
 					'module'     => Module::ID,
 					'level'      => 'info',
 					'title'      => 'Nuevo lead: ' . ( $title ?: $ref ),
 					'message'    => $utm['utm_campaign'] ? 'Campaña: ' . $utm['utm_campaign'] : 'Canal: ' . ( Classify::CHANNELS[ $row['channel'] ?? 'direct' ] ?? 'Directo' ),
-					'link'       => '/' . Router::base() . '/stats/leads',
+					'route'       => 'stats/leads',
 					'group_key'  => 'stats:lead:' . $ref,
 					'capability' => 'bxc_stats_leads',
 				)
 			);
-			bxc_core_service( 'summary' )->invalidate( Module::ID );
+			Host::invalidate_summary();
 		}
 		return $id;
 	}

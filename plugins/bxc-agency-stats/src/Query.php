@@ -70,7 +70,7 @@ final class Query {
 
 	/** utm_campaign asociados a una campaña de la suite (UTM por defecto + código). @return string[] */
 	public static function campaign_utms( int $campaign_id ): array {
-		if ( ! $campaign_id || ! bxc_core()->modules()->is_active( 'campaigns' ) || ! class_exists( '\\BXC\\Campaigns\\Module' ) ) {
+		if ( ! $campaign_id || ! Host::module_active( 'campaigns' ) || ! class_exists( '\\BXC\\Campaigns\\Module' ) ) {
 			return array();
 		}
 		$c = \BXC\Campaigns\Module::type()->get( $campaign_id );

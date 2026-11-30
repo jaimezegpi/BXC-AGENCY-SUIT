@@ -1,7 +1,8 @@
 <?php
 /**
  * Pruebas funcionales STATS. Ejecutar: wp eval-file wp-content/plugins/bxc-agency-stats/tests/integration.php
- * Requiere: Core 1.3.0+ y STATS activos, usuario «admin». Respalda y restaura las tablas y ajustes de STATS.
+ * Requiere: STATS activo y usuario «admin». Funciona con BXC Agency Core 1.3.0+ (modo suite) o sin él (modo independiente):
+ * ejecutar en ambos escenarios. Respalda y restaura las tablas y ajustes de STATS.
  */
 define( 'BXC_STATS_NOCACHE', true );
 define( 'BXC_STATS_TESTING', true );
@@ -29,6 +30,7 @@ use BXC\Stats\Classify;
 use BXC\Stats\Events;
 use BXC\Stats\Export;
 use BXC\Stats\Funnels;
+use BXC\Stats\Host;
 use BXC\Stats\Ingest;
 use BXC\Stats\Installer;
 use BXC\Stats\Leads;
@@ -189,9 +191,11 @@ try {
 		$x = Export::xlsx( ReportBuilder::sheets( $secs ) );
 		t( 'XLSX válido (zip)', is_string( $x ) && str_starts_with( $x, 'PK' ) );
 	}
-	$rs = apply_filters( 'bxc_reports_sources', array() );
-	t( 'Fuentes registradas para REPORTS', isset( $rs['stats.traffic'], $rs['stats.campaigns'], $rs['stats.events'] ) );
-	if ( bxc_core()->modules()->is_active( 'reports' ) ) {
+	if ( Host::core() ) {
+		$rs = apply_filters( 'bxc_reports_sources', array() );
+		t( 'Fuentes registradas para REPORTS', isset( $rs['stats.traffic'], $rs['stats.campaigns'], $rs['stats.events'] ) );
+	}
+	if ( Host::module_active( 'reports' ) ) {
 		$res = \BXC\Stats\ReportsSource::traffic( array( 'from' => $q['period']['from'], 'to' => $q['period']['to'], 'compare' => false, 'client_id' => 0, 'campaign_id' => 0, 'user_id' => $admin->ID ) );
 		t( 'Fuente REPORTS devuelve KPIs reales', 'real' === $res['status'] && 2 === $res['kpis'][0]['value'] );
 	}
@@ -288,9 +292,65 @@ try {
 	$set = rest( 'PUT', '/stats/settings', array(), array( 'identity' => 'malicioso', 'session_timeout' => 99999, 'exclude_paths' => "/privado\n<script>" ) )->get_data();
 	t( 'Ajustes saneados', 'cookieless' === $set['identity'] && 240 === $set['session_timeout'] && ! str_contains( $set['exclude_paths'], '<script>' ) );
 
-	section( '11. Limpieza' );
+	section( '11. Modo de funcionamiento (' . ( Host::core() ? 'suite, con BXC Agency Core' : 'independiente, sin Core' ) . ')' );
+	t( 'Modo registrado coincide con el detectado', get_option( 'bxc_stats_mode' ) === ( Host::core() ? 'core' : 'standalone' ) );
+	$meta = rest( 'GET', '/stats/meta' )->get_data();
+	t( 'meta.core refleja el modo', Host::core() === $meta['core'] );
+	t( 'Sin Core no se ofrecen PDF, campañas ni REPORTS', Host::core() || ( false === $meta['pdf'] && false === $meta['campaigns'] && array() === $meta['reports'] ) );
+	t( 'URL del panel', str_contains( Host::url( 'stats' ), '/stats' ) );
+	$enc = \BXC\Stats\Lib\Crypto::encrypt( 'secreto-ñ' );
+	t( 'Cifrado propio: ida y vuelta', 'secreto-ñ' === \BXC\Stats\Lib\Crypto::decrypt( $enc ) );
+	if ( class_exists( '\BXC\Core\Security\Crypto' ) ) {
+		t( 'Cifrado compatible con el Core (en ambos sentidos)', 'x1' === \BXC\Core\Security\Crypto::decrypt( \BXC\Stats\Lib\Crypto::encrypt( 'x1' ) ) && 'x2' === \BXC\Stats\Lib\Crypto::decrypt( \BXC\Core\Security\Crypto::encrypt( 'x2' ) ) );
+	}
+	$raw = \BXC\Stats\Lib\Http::raw( 'a;b', 'text/csv', 'x.csv' );
+	t( 'Respuesta binaria con cabeceras', '1' === $raw->get_headers()['X-BXC-Raw'] && str_contains( $raw->get_headers()['Content-Disposition'], 'x.csv' ) );
+	// Almacén de registros del modo independiente (se prueba siempre, con un CPT temporal).
+	$store = new \BXC\Stats\Lib\RecordStore( array( 'module' => 'stats', 'post_type' => 'bxc_stats_ztest', 'label' => 'Prueba', 'fields' => array( 'name' => array( 'type' => 'string', 'required' => true ), 'n' => array( 'type' => 'int', 'min' => 0, 'max' => 5 ), 'tags' => array( 'type' => 'tags' ) ), 'search_fields' => array( 'name' ) ) );
+	$store->register_post_type();
+	t( 'RecordStore: campo obligatorio', is_wp_error( $store->create( array( 'name' => '' ) ) ) );
+	$rid       = $store->create( array( 'name' => 'Uno <b>', 'n' => 99, 'tags' => 'a, b, a' ) );
+	$created[] = is_int( $rid ) ? $rid : 0;
+	$rec       = is_int( $rid ) ? $store->get( $rid ) : null;
+	t( 'RecordStore: crea y sanea', $rec && 'Uno' === trim( $rec['name'] ) && 5 === $rec['n'] && array( 'a', 'b' ) === $rec['tags'] && 'active' === $rec['status'], wp_json_encode( $rec ) );
+	$store->update( (int) $rid, array( 'status' => 'archived' ) );
+	[ $items ] = $store->query( array(), 10, 0 );
+	t( 'RecordStore: archivados fuera del listado', ! in_array( (int) $rid, array_column( $items, 'id' ), true ) );
+	t( 'RecordStore: estado no válido', is_wp_error( $store->update( (int) $rid, array( 'status' => 'xx' ) ) ) );
+	t( 'RecordStore: elimina', true === $store->delete( (int) $rid ) && null === $store->get( (int) $rid ) );
+	if ( ! Host::core() ) {
+		t( 'Capacidades concedidas a administradores', user_can( $admin, 'bxc_stats_view' ) && user_can( $admin, 'bxc_stats_leads' ) );
+		$fired = 0;
+		$cb    = static function () use ( &$fired ) {
+			$fired++;
+		};
+		add_action( 'bxc_event_stats_ztest', $cb );
+		Host::emit( 'stats.ztest', array( 'a' => 1 ) );
+		remove_action( 'bxc_event_stats_ztest', $cb );
+		t( 'Eventos: mismos hooks bxc_event_* sin el Core', 1 === $fired );
+		Host::audit( 'stats', 'ztest', 'Prueba de auditoría' );
+		[ $act ] = \BXC\Stats\Activity::query( 'audit', 5, 0 );
+		t( 'Registro de actividad', ! empty( $act ) && 'Prueba de auditoría' === $act[0]['message'] );
+		t( 'Ruta REST de actividad', 200 === rest( 'GET', '/stats/activity' )->get_status() );
+		t( 'Rutas que espera el panel (avisos, preferencias)', 200 === rest( 'GET', '/notifications', array( 'per_page' => 1 ) )->get_status() && 200 === rest( 'PUT', '/me/preferences', array(), array( 'theme' => 'dark' ) )->get_status() );
+		delete_user_meta( $admin->ID, 'bxc_theme' );
+		delete_transient( 'bxc_stats_cron_ok' );
+		\BXC\Stats\Jobs::ensure_cron();
+		t( 'Tareas recurrentes en WP-Cron', false !== wp_next_scheduled( \BXC\Stats\Jobs::HOOK, array( array( 'job' => 'stats.dispatch', 'args' => array() ) ) ) );
+		t( 'Regla de reescritura del panel', isset( get_option( 'rewrite_rules' )[ '^' . preg_quote( \BXC\Stats\App::slug(), '#' ) . '/?$' ] ) );
+		wp_set_current_user( $sub );
+		t( 'Suscriptor sin acceso a la actividad', in_array( rest( 'GET', '/stats/activity' )->get_status(), array( 401, 403 ), true ) );
+		wp_set_current_user( $admin->ID );
+	}
+
+	section( '12. Limpieza' );
 	$wpdb->query( $wpdb->prepare( 'UPDATE ' . Installer::t( 'hits' ) . ' SET day = %s', wp_date( 'Y-m-d', time() - 500 * DAY_IN_SECONDS ) ) );
 	$wpdb->query( $wpdb->prepare( 'UPDATE ' . Installer::t( 'sessions' ) . ' SET day = %s', wp_date( 'Y-m-d', time() - 500 * DAY_IN_SECONDS ) ) );
+	// La importación (sección 9) reinicia la marca de consolidación: sin consolidar, la limpieza no borra detalle.
+	delete_option( 'bxc_stats_rolled' );
+	$out = Rollup::cleanup();
+	t( 'Detalle sin consolidar se conserva', 0 === $out['hits'] && 0 === $out['sessions'], wp_json_encode( $out ) );
+	update_option( 'bxc_stats_rolled', wp_date( 'Y-m-d', time() - DAY_IN_SECONDS ), false );
 	$out = Rollup::cleanup();
 	t( 'Detalle antiguo eliminado tras consolidar', $out['hits'] > 0 && $out['sessions'] > 0, wp_json_encode( $out ) );
 } catch ( \Throwable $e ) {

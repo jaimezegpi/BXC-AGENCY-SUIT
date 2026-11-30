@@ -1,9 +1,6 @@
 <?php
 namespace BXC\Stats;
 
-use BXC\Core\Frontend\Router;
-use BXC\Core\Install\Settings as CoreSettings;
-use BXC\Core\Records\RecordType;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -16,11 +13,11 @@ final class Schedules {
 	public const FREQ    = array( 'daily' => 'Diario', 'weekly' => 'Semanal', 'monthly' => 'Mensual', 'quarterly' => 'Trimestral' );
 	public const DEFAULT_PERIOD = array( 'daily' => 'yesterday', 'weekly' => 'prev_week', 'monthly' => 'prev_month', 'quarterly' => 'prev_quarter' );
 	public const FORMATS = array( 'csv' => 'CSV', 'xlsx' => 'Excel (XLSX)', 'pdf' => 'PDF (requiere REPORTS)' );
-	private static ?RecordType $type = null;
+	private static ?object $type = null;
 
-	public static function type(): RecordType {
+	public static function type(): object {
 		if ( null === self::$type ) {
-			self::$type = new RecordType(
+			self::$type = Host::record_type(
 				array(
 					'module'          => Module::ID,
 					'post_type'       => 'bxc_stats_schedule',
@@ -76,7 +73,7 @@ final class Schedules {
 		if ( ! $d['sections'] ) {
 			$d['sections'] = ReportBuilder::DEFAULT_SECTIONS;
 		}
-		if ( $d['report_id'] && ( ! bxc_core()->modules()->is_active( 'reports' ) || ! \BXC\Reports\Module::type()->get( (int) $d['report_id'] ) ) ) {
+		if ( $d['report_id'] && ( ! Host::module_active( 'reports' ) || ! \BXC\Reports\Module::type()->get( (int) $d['report_id'] ) ) ) {
 			return new \WP_Error( 'bxc_invalid', 'El informe de REPORTS seleccionado no existe o el módulo no está activo.', array( 'status' => 400, 'field' => 'report_id' ) );
 		}
 		return $d;
@@ -180,7 +177,7 @@ final class Schedules {
 				continue;
 			}
 			update_post_meta( (int) $id, '_bxc_stats_next', self::next_run( $rec ) );
-			bxc_core_service( 'scheduler' )->enqueue( 'stats.send', array( 'id' => (int) $id ) );
+			Host::enqueue( 'stats.send', array( 'id' => (int) $id ) );
 			++$n;
 		}
 		return $n;
@@ -201,7 +198,7 @@ final class Schedules {
 		return strtr(
 			$tpl,
 			array(
-				'{marca}'   => (string) CoreSettings::get( 'brand_name' ),
+				'{marca}'   => Host::brand(),
 				'{nombre}'  => $rec['name'],
 				'{sitio}'   => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
 				'{periodo}' => $period['label'],
@@ -215,7 +212,7 @@ final class Schedules {
 	public static function render( array $rec ): array {
 		$q        = self::query_for( $rec );
 		$sections = ReportBuilder::build( $q, (array) $rec['sections'], (int) $rec['rows'] );
-		$client   = $rec['client_id'] ? (string) ( bxc_core_service( 'clients' )->get( (int) $rec['client_id'] )['trade_name'] ?? '' ) : '';
+		$client   = $rec['client_id'] ? Host::client_name( (int) $rec['client_id'] ) : '';
 		$html     = ReportBuilder::html(
 			$sections,
 			array(
@@ -290,7 +287,7 @@ final class Schedules {
 					}
 				}
 			}
-			if ( $rec['report_id'] && bxc_core()->modules()->is_active( 'reports' ) ) {
+			if ( $rec['report_id'] && Host::module_active( 'reports' ) ) {
 				$gen = bxc_core_service( 'reports.service' )->generate( (int) $rec['report_id'], 'inline' );
 				if ( ! is_wp_error( $gen ) && ! empty( $gen['version']['id'] ) ) {
 					$file = bxc_core_service( 'reports.service' )->file( (int) $gen['version']['id'], 'pdf' );
@@ -308,7 +305,7 @@ final class Schedules {
 				$fail[] = $e->get_error_message();
 			};
 			add_action( 'wp_mail_failed', $catch );
-			$from_name = (string) CoreSettings::get( 'email_from_name' ) ?: (string) CoreSettings::get( 'brand_name' );
+			$from_name = Host::email_from_name();
 			$fn_filter = static fn() => $from_name;
 			add_filter( 'wp_mail_from_name', $fn_filter );
 			foreach ( $to as $email ) {
@@ -357,16 +354,16 @@ final class Schedules {
 		$did = (int) $wpdb->insert_id;
 		update_post_meta( (int) $rec['id'], '_bxc_stats_last', wp_json_encode( array( 'at' => gmdate( 'c' ), 'status' => $status, 'trigger' => $trigger, 'error' => $error ) ) );
 		$ok = in_array( $status, array( 'sent', 'skipped' ), true );
-		bxc_core_service( 'events' )->emit( $ok ? 'stats.report.sent' : 'stats.report.failed', array( 'id' => (int) $rec['id'], 'delivery_id' => $did, 'status' => $status, 'recipients' => count( $to ), 'trigger' => $trigger ) );
-		bxc_core_service( 'audit' )->log( Module::ID, 'report_' . $status, sprintf( 'Envío «%s»: %s (%d destinatarios)', $rec['name'], $status, count( $to ) ), 'bxc_stats_schedule', (int) $rec['id'] );
+		Host::emit( $ok ? 'stats.report.sent' : 'stats.report.failed', array( 'id' => (int) $rec['id'], 'delivery_id' => $did, 'status' => $status, 'recipients' => count( $to ), 'trigger' => $trigger ) );
+		Host::audit( Module::ID, 'report_' . $status, sprintf( 'Envío «%s»: %s (%d destinatarios)', $rec['name'], $status, count( $to ) ), 'bxc_stats_schedule', (int) $rec['id'] );
 		if ( ! $ok ) {
-			bxc_core_service( 'notifications' )->notify(
+			Host::notify(
 				array(
 					'module'    => Module::ID,
 					'level'     => 'partial' === $status ? 'warning' : 'critical',
 					'title'     => 'Falló el envío programado «' . $rec['name'] . '»',
 					'message'   => $error ?: 'Revise la configuración de correo del sitio (SMTP).',
-					'link'      => '/' . Router::base() . '/stats/schedules',
+					'route'      => 'stats/schedules',
 					'group_key' => 'stats:schedule:' . (int) $rec['id'],
 					'user_ids'  => array_filter( array( (int) $rec['author'] ) ),
 					'capability' => 'bxc_stats_reports',

@@ -49,7 +49,7 @@ final class Settings {
 			'lead_sources'         => array_fill_keys( array_keys( self::LEAD_SOURCES ), true ),
 			'lead_name_fields'     => 'name,nombre,nombres,your-name,nombreform,nombreyapellidos,first_name,firstname,apellido,apellidos,lastname,last_name',
 			'lead_email_fields'    => 'email,your-email,e-mail,mail,correo,correoelectronico,emails,preaprobacionemail',
-			'lead_phone_fields'    => 'phone,your-phone,tel,telefono,teléfono,fono,fonos,mobile,mobil,celular,whatsapp,preaprobaciontelefono',
+			'lead_phone_fields'    => 'phone,your-phone,tel,telefono,fono,fonos,mobile,mobil,celular,whatsapp,preaprobaciontelefono',
 			'lead_extra'           => false,
 			'lead_retention_days'  => 395,
 			'raw_retention_days'   => 395,
@@ -112,7 +112,7 @@ final class Settings {
 					break;
 				case 'client_id' === $k:
 					$id        = absint( $v );
-					$cur[ $k ] = $id && bxc_core_service( 'clients' )->exists( $id ) ? $id : 0;
+					$cur[ $k ] = $id && Host::client_exists( $id ) ? $id : 0;
 					break;
 				case 'currency' === $k:
 					$cur[ $k ] = strtoupper( substr( preg_replace( '/[^A-Za-z]/', '', (string) $v ), 0, 3 ) ) ?: 'CLP';
@@ -177,7 +177,7 @@ final class Settings {
 	/** Configuración para la interfaz (sin la sal). */
 	public static function public_view(): array {
 		$s                   = self::all();
-		$s['client_name']    = $s['client_id'] ? (string) ( bxc_core_service( 'clients' )->get( (int) $s['client_id'] )['trade_name'] ?? '' ) : '';
+		$s['client_name']    = $s['client_id'] ? Host::client_name( (int) $s['client_id'] ) : '';
 		$s['auto_labels']    = self::AUTO;
 		$s['lead_labels']    = self::LEAD_SOURCES;
 		$s['detected_forms'] = Integrations::detected();

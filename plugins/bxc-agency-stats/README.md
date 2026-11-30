@@ -1,18 +1,35 @@
-# BXC Agency STATS 2.0.0
+# BXC Agency STATS 2.1.0
 
-Métricas completas del sitio donde se instala, sin depender de terceros: tráfico, adquisición, campañas UTM, comportamiento, audiencia, **eventos configurables por el usuario**, conversiones, embudos, leads atribuidos, informes descargables y **envíos programados por correo**. Módulo de BXC Agency Suite: usa permisos, REST, Scheduler, notificaciones, auditoría, bus de eventos, clientes y Design System del Core, y aporta fuentes de datos a REPORTS.
+Métricas completas del sitio donde se instala, sin depender de terceros: tráfico, adquisición, campañas UTM, comportamiento, audiencia, **eventos configurables por el usuario**, conversiones, embudos, leads atribuidos, informes descargables y **envíos programados por correo**.
+
+**Funciona solo o dentro de BXC Agency Suite.** Sin BXC Agency Core es un plugin independiente con su propio panel; con el Core (1.3.0+) se integra como módulo de la suite (permisos, notificaciones, auditoría, clientes, dashboard, REPORTS y CAMPAIGNS). Se puede pasar de un modo a otro en cualquier momento sin perder datos.
 
 Sucesor de **BXC-Stats 1.x** (`github.com/jaimezegpi/bxc_stats`), reescrito por completo (ver «Migración desde 1.x»).
 
-Requiere WordPress 6.4+, PHP 8.1+ y **BXC Agency Core 1.3.0+**. Opcionales: REPORTS (PDF e informes de cliente), CAMPAIGNS (alcance por campaña), un plugin de formularios o WooCommerce (leads/compras).
+Requiere WordPress 6.4+, PHP 8.1+ (con sodium, incluido por defecto) y enlaces permanentes distintos de «Simple» para el panel. Opcionales: BXC Agency Core 1.3.0+ (suite), REPORTS (PDF e informes de cliente), CAMPAIGNS (alcance por campaña), un plugin de formularios o WooCommerce (leads/compras).
+
+## Modos de funcionamiento
+| | Independiente (sin Core) | Con BXC Agency Core 1.3.0+ |
+|---|---|---|
+| Panel | `/bxc-stats/stats` (pantalla completa, misma interfaz que la suite; menú *Estadísticas* en el escritorio). Slug con el filtro `bxc_stats_app_slug` | `/bxc-agency/stats`, dentro de la suite |
+| Medición, eventos, embudos, leads, informes CSV/Excel, envíos por correo | Sí | Sí |
+| Permisos | Las 5 capacidades `bxc_stats_*` se conceden a administradores al activar; para otros roles, con cualquier editor de roles | Configuración → Permisos de la suite |
+| Tareas (consolidación, envíos, limpieza, alertas) | WP-Cron (hook `bxc_stats_job`); recomendable cron real del sistema | Scheduler del Core (Action Scheduler, reintentos) |
+| Avisos | Registro de *Actividad* y correo a los administradores en caídas de tráfico y envíos fallidos | Notificaciones de la suite (y su correo según preferencias) |
+| Auditoría | *Estadísticas → Actividad* (últimas 300 entradas) | Auditoría del Core |
+| Hooks `bxc_event_*` | Sí (mismos nombres y datos) | Sí (bus de eventos del Core) |
+| Clientes, campañas, PDF, fuentes de REPORTS, dashboard de la suite | No | Sí |
+
+Ambos modos usan las mismas tablas, CPT, metadatos y el mismo cifrado (clave derivada de las salts de `wp-config.php`, o `BXC_SECRET_KEY`): al activar o retirar el Core, STATS detecta el cambio en la siguiente carga, mueve sus tareas al nuevo sistema y conserva eventos, embudos, envíos, leads y estadísticas. Si hay un Core anterior a 1.3.0, STATS funciona en modo independiente y lo avisa en el escritorio.
 
 ## Instalación y actualización
-1. Plugins → Añadir nuevo → Subir plugin → `bxc-agency-stats-2.0.0.zip` → Activar (con el Core activo).
-2. La activación crea las tablas `{prefijo}bxc_stats_hits|sessions|daily|leads|deliveries` (migración versionada `bxc_stats_db_version`) y la sal propia del sitio.
-3. Los administradores reciben los permisos al activar el módulo en la suite; asígnelos a otros roles en Configuración → Permisos.
+1. Plugins → Añadir nuevo → Subir plugin → `bxc-agency-stats-2.1.0.zip` → Activar. No requiere ningún otro plugin.
+2. La activación crea las tablas `{prefijo}bxc_stats_hits|sessions|daily|leads|deliveries` (migración versionada `bxc_stats_db_version`), la sal propia del sitio y concede los permisos a los administradores.
+3. Abra *Estadísticas* en el menú del escritorio (sin el Core) o en la suite (con el Core).
 4. **Si BXC-Stats 1.x está activo, desactívelo** (aparece un aviso). Sus datos se importan desde *Estadísticas → Ajustes*.
+5. Para integrarlo en la suite más adelante, instale y active BXC Agency Core 1.3.0+: no hay que reinstalar STATS.
 
-Desactivar detiene la medición y las tareas. Desinstalar conserva los datos salvo que la opción `bxc_stats_delete_data` esté activa (`wp option update bxc_stats_delete_data 1`); en ese caso borra tablas, CPT, opciones, permisos y tareas. Nunca toca la tabla de 1.x.
+Desactivar detiene la medición y las tareas. Desinstalar conserva los datos salvo que la opción `bxc_stats_delete_data` esté activa (`wp option update bxc_stats_delete_data 1`); en ese caso borra tablas, CPT, opciones, permisos y tareas de ambos modos. Nunca toca la tabla de 1.x.
 
 ## Medición
 - Script propio `assets/tracker.js` (sin dependencias, `defer`, `sendBeacon`), endpoint público `POST /wp-json/bxc-stats/v1/collect` (siempre 204, máx. 8 KB, 240/min por IP).
@@ -41,25 +58,25 @@ Desactivar detiene la medición y las tareas. Desinstalar conserva los datos sal
 | JavaScript | `bxcStats.track('clave', { label, value, props })` |
 | Hook de WordPress | Nombre del hook (`user_register`, `woocommerce_thankyou`…); se rechazan hooks de cada carga |
 
-PHP: `do_action( 'bxc_stats_track', 'clave', [ 'label' => '', 'value' => 0 ] )` o `bxc_core_service( 'stats.query' )->track(…)`. Los eventos de servidor se atribuyen a la sesión del visitante (campo oculto `_bxc_stats` que el script añade a los formularios o, si falta, huella diaria del dispositivo dentro del tiempo de sesión).
+PHP: `do_action( 'bxc_stats_track', 'clave', [ 'label' => '', 'value' => 0 ] )`, `( new \BXC\Stats\Api() )->track(…)` o, con la suite, `bxc_core_service( 'stats.query' )->track(…)`. Los eventos de servidor se atribuyen a la sesión del visitante (campo oculto `_bxc_stats` que el script añade a los formularios o, si falta, huella diaria del dispositivo dentro del tiempo de sesión).
 
 ## Formularios, compras y leads
 Contact Form 7, WPForms, Gravity Forms, Elementor Pro, Ninja Forms, Fluent Forms y WooCommerce (clásico y bloques) mediante sus hooks oficiales, sin alterar el envío. Cada envío correcto registra la conversión `lead` (compras: `purchase` con el total como valor y atribución guardada en el pedido).
 
-**Leads con datos personales** (desactivado por defecto): nombre, correo y teléfono (listas de campos configurables, con las heurísticas de 1.x) y, opcionalmente, otros campos nunca sensibles (contraseñas, tarjetas, RUT/DNI, IBAN…), **cifrados con AES-256-GCM** del Core; el correo se guarda además como HMAC para buscar por correo exacto. Atribución: canal, UTM, referente, página y clic de anuncio. Estados (nuevo, contactado, calificado, ganado, perdido, spam), notificación de la suite por lead (agrupada), exportación CSV/Excel y retención (395 días). Ver, exportar, cambiar o eliminar leads exige `bxc_stats_leads` y queda en la auditoría.
+**Leads con datos personales** (desactivado por defecto): nombre, correo y teléfono (listas de campos configurables, con las heurísticas de 1.x) y, opcionalmente, otros campos nunca sensibles (contraseñas, tarjetas, RUT/DNI, IBAN…), **cifrados con libsodium (XSalsa20-Poly1305)**, mismo formato que el Core; el correo se guarda además como HMAC para buscar por correo exacto. Atribución: canal, UTM, referente, página y clic de anuncio. Estados (nuevo, contactado, calificado, ganado, perdido, spam), aviso por lead (notificación agrupada de la suite o registro de *Actividad*), exportación CSV/Excel y retención (395 días). Ver, exportar, cambiar o eliminar leads exige `bxc_stats_leads` y queda en la auditoría (de la suite o de *Actividad*).
 
 ## Informes
 - **Resumen**: 10 indicadores con variación (sesiones, visitantes, páginas vistas, páginas/sesión, interacción media, rebote, eventos, conversiones, tasa de conversión, valor) + leads, gráfico con comparación, canales, páginas, campañas, fuente/medio, eventos, dispositivos y activos en tiempo real.
 - **Adquisición**, **Comportamiento** (páginas, entradas, salidas, mapa de calor día×hora, horas, días, nuevos/recurrentes), **Audiencia**, **Eventos** (con etiquetas), **Embudos** (hasta 8 pasos página/evento dentro de la sesión, con abandono), **Tiempo real**, **Registros** (cada página vista y evento con su atribución: sucesor del filtro/export de 1.x) y **Leads**.
 - Períodos: hoy, ayer, 7/28/30/90/365 días, semana, mes, trimestre y año actuales o anteriores, personalizado; comparación con el período anterior o el mismo del año anterior.
 - **Segmentación** por canal, fuente, medio, campaña, término, contenido, referencia, dispositivo, navegador, sistema, país, idioma, entrada, página vista (con prefijo `*`), evento, con conversión, nuevos/recurrentes o **campaña de la suite** (por su `utm_campaign`). Clic en una fila = segmentar.
-- **Informe a medida**: 19 secciones a elegir, vista previa y descarga en CSV, Excel (XLSX nativo, una hoja por sección) o PDF (motor de REPORTS).
+- **Informe a medida**: 19 secciones a elegir, vista previa y descarga en CSV, Excel (XLSX nativo, una hoja por sección) o PDF (motor de REPORTS; solo con la suite).
 
 ## Envíos programados por correo
 *Estadísticas → Envíos*: diario, semanal (día), mensual o trimestral (día del mes) a una hora de la zona del sitio; período automático según frecuencia (ayer, semana/mes/trimestre anterior) o cualquier preajuste; comparación; secciones; segmento; cliente y campaña; destinatarios (máx. 20, configurable; **cada uno recibe su propio correo**); asunto con variables `{marca} {nombre} {sitio} {periodo} {desde} {hasta}`; introducción; adjuntos CSV/XLSX/PDF y, opcionalmente, **un informe de REPORTS** generado en el momento. Correo HTML compatible (tablas y estilos en línea, gráfico de barras en HTML).
-Vista previa, envío de prueba, «enviar ahora», historial de entregas, omitir si no hubo visitas, reintentos del Scheduler y notificación al autor si falla. El despachador corre cada 5 minutos y fija la siguiente ejecución antes de enviar (nunca envía dos veces).
+Vista previa, envío de prueba, «enviar ahora», historial de entregas, omitir si no hubo visitas y aviso si falla (con la suite, además reintentos del Scheduler). El despachador corre cada 5 minutos y fija la siguiente ejecución antes de enviar (nunca envía dos veces). Cliente, campaña e informe de REPORTS solo aparecen con la suite.
 
-## Integración con la suite
+## Integración con la suite (modo Core)
 | Pieza | Uso |
 |---|---|
 | Registro de módulo | `stats`, ruta `/bxc-agency/stats`, grupo Marketing, 5 permisos, resumen e indicadores del dashboard (`stats_sessions_7d`, `stats_conversions_7d`) |
@@ -72,7 +89,12 @@ Vista previa, envío de prueba, «enviar ahora», historial de entregas, omitir 
 | REPORTS | Fuentes `stats.traffic`, `stats.acquisition`, `stats.campaigns`, `stats.events`, `stats.audience` (respetan cliente del sitio y campaña); motor PDF para STATS |
 | CAMPAIGNS | Filtro `campaign_id` (por `utm_defaults.utm_campaign` y código; filtro `bxc_stats_campaign_utms`) y botón «Ver estadísticas» en la ficha de campaña |
 | Clientes | Ajuste «cliente dueño del sitio» para informes por cliente |
-| Escritorio WP | Widget de 7 días, columna «Visitas (30 d)» en entradas y páginas (como 1.x) |
+| Escritorio WP | Widget de 7 días, columna «Visitas (30 d)» en entradas y páginas (como 1.x); en ambos modos |
+
+## Arquitectura (para desarrolladores)
+- `Host` es el único punto de contacto con el entorno: detecta el Core en `plugins_loaded` y delega en sus servicios o en las piezas propias (`App`, `Jobs`, `Activity`, `Lib\RecordStore`, `Lib\RecordsRest`, `Lib\Http`, `Lib\Crypto`, `Lib\RateLimiter`). Ninguna otra clase llama al Core directamente salvo `ReportsSource` (solo se registra con la suite).
+- `assets/app/` contiene una copia del framework Front-End del Core 1.3.0 (`bxc-core.js`, `design-system.css`, `app.css`) y `Lib\Icons` su iconografía; `assets/stats.js` es el mismo en ambos modos (consulta `meta.core`).
+- Opciones de modo: `bxc_stats_mode` (`core`/`standalone`), `bxc_stats_granted_caps`, `bxc_stats_activity`, `bxc_stats_flush_rewrite`.
 
 ## Rendimiento
 - Recolección: 2–3 consultas preparadas por página vista (sesión con `INSERT … ON DUPLICATE KEY UPDATE` + página), sin sesiones PHP ni cookies; configuración del script cacheada en una opción.
@@ -88,6 +110,9 @@ Vista previa, envío de prueba, «enviar ahora», historial de entregas, omitir 
 | CRUD | `/stats/schedules/items` · POST `/{id}/send` (`test_email`) · GET `/{id}/preview` · GET `/{id}/deliveries` | reports |
 | GET/PUT | `/stats/settings` · GET/POST `/stats/migration` | edit |
 | GET | `/stats/leads` · `/stats/leads/export` (+ export) · GET/PUT/DELETE `/stats/leads/{id}` | leads |
+| GET | `/stats/activity` (`kind` audit\|notice\|error; solo sin Core) | edit |
+
+Sin el Core, STATS registra además las rutas mínimas que usa su panel (`/notifications`, `/me/preferences`, `/clients/lookup`, `/team`) en el mismo namespace.
 
 Parámetros de consulta comunes: `preset`, `from`, `to` (`custom`), `compare` (previous\|year\|none) y filtros (`channel`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, `referrer`, `device`, `browser`, `os`, `country`, `lang`, `entry`, `path`, `event`, `converted`, `campaign_id`, `new_returning`).
 
@@ -99,7 +124,8 @@ Pública: `POST /wp-json/bxc-stats/v1/collect`.
 Qué cambia respecto a 1.x: sin `session_start()` ni `date_default_timezone_set()` globales (rompían caché y otros plugins); todas las consultas preparadas (1.x tenía inyección SQL en filtros, inserciones y columnas); sin API externa con claves en el código ni credenciales de base de datos; sin PHPExcel/PHPMailer incluidos (XLSX nativo y `wp_mail`); sin archivos CSV en carpetas públicas del plugin; captura de formularios más allá de CF7; datos personales cifrados y opcionales.
 
 ## Seguridad y privacidad
-- REST con sesión, nonce, capacidad y rate limiting del Core; exportaciones y envíos manuales con límite propio.
+- REST con sesión, nonce, capacidad y rate limiting (del Core o propio, 300/min por usuario, filtro `bxc_stats_rest_rate_limit`); exportaciones y envíos manuales con límite propio.
+- El panel independiente exige sesión iniciada y `bxc_stats_view`, envía `X-Frame-Options`, `nosniff` y `noindex`.
 - Sin datos personales en hits ni sesiones; propiedades de eventos sin claves sensibles (correo, teléfono, nombre, contraseñas…).
 - CSV/XLSX protegidos contra inyección de fórmulas; HTML del informe escapado; vista previa en `iframe` con `sandbox`.
 - Los envíos programados con informe de REPORTS se generan con los permisos del autor de la programación.
@@ -109,8 +135,10 @@ Qué cambia respecto a 1.x: sin `session_start()` ni `date_default_timezone_set(
 - En modo sin cookies, «visitantes» son únicos diarios: la misma persona en días distintos cuenta varias veces; «nuevos/recurrentes» requiere el identificador propio.
 - País solo con CDN/proxy que lo informe (o filtro `bxc_stats_country`).
 - Para períodos anteriores a la retención de detalle no hay filtros, embudos, mapa de calor ni registros (solo agregados).
-- La entrega de correo depende de `wp_mail()`: use SMTP. La puntualidad depende del Scheduler (WP-Cron o cron real con `wp action-scheduler run`).
+- La entrega de correo depende de `wp_mail()`: use SMTP. La puntualidad depende de las tareas: sin el Core, WP-Cron (se ejecuta con las visitas; en sitios con poco tráfico configure un cron real que llame a `wp-cron.php`); con el Core, Action Scheduler (o `wp action-scheduler run`).
+- Sin el Core no hay PDF, clientes, campañas de la suite ni fuentes de REPORTS; los avisos por correo del modo independiente se limitan a caídas de tráfico y envíos fallidos (los leads quedan en *Actividad*).
+- El panel independiente necesita enlaces permanentes distintos de «Simple»; la medición funciona igual sin ellos.
 - Las integraciones con plugins de formularios usan sus hooks documentados; conviene una prueba manual con cada plugin real antes de producción.
 
 ## Pruebas
-`wp eval-file wp-content/plugins/bxc-agency-stats/tests/integration.php` (usuario `admin`). Ver `tests/RESULTS.md`.
+`wp eval-file wp-content/plugins/bxc-agency-stats/tests/integration.php` (usuario `admin`), en ambos modos: con STATS solo y con el Core activo. Ver `tests/RESULTS.md`.

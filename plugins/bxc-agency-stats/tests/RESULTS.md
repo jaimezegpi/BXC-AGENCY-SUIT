@@ -1,27 +1,46 @@
-# Resultados de pruebas — BXC Agency STATS 2.0.0
+# Resultados de pruebas — BXC Agency STATS 2.1.0
 
-**Estado: pendiente de ejecución en un WordPress real.**
+**Estado: ejecutadas, 0 fallos.** Fecha: 2026-11-30.
 
-La suite `tests/integration.php` (≈ 95 comprobaciones en 11 bloques) se escribió junto con el código, pero en el entorno de desarrollo de esta entrega no había PHP ni WordPress disponibles, por lo que aún no se ha ejecutado. Antes de publicar:
+## Entorno
+WordPress 7.1.5 de pruebas aislado (base de datos propia), PHP 8.2.12 CLI (con sodium, GD y ZipArchive), MariaDB 10.4.32. Plugins de la suite desde este repositorio.
 
 ```
-wp plugin activate bxc-agency-core bxc-agency-stats
+wp plugin activate bxc-agency-stats            # modo independiente
+wp eval-file wp-content/plugins/bxc-agency-stats/tests/integration.php
+wp plugin activate bxc-agency-core bxc-agency-campaigns bxc-agency-reports   # modo suite
 wp eval-file wp-content/plugins/bxc-agency-stats/tests/integration.php
 ```
+(Equivalente sin WP-CLI usado en esta ejecución: `php -r` cargando `wp-load.php` e incluyendo el archivo de pruebas.)
 
-Requisitos: usuario `admin`, Core 1.3.0+. Opcional: REPORTS activo (prueba la fuente de datos), ZipArchive (XLSX). La prueba respalda y restaura las tablas `bxc_stats_*` y los ajustes; si existe una tabla real de BXC-Stats 1.x, omite la prueba de importación para no alterarla.
+## Resultados
+| Escenario | Resultado |
+|---|---|
+| STATS solo (modo independiente, instalación limpia) | **115/115** |
+| STATS + Core 1.3.0 + CAMPAIGNS + REPORTS (modo suite) | **110/110** |
+| Vuelta a modo independiente tras retirar el Core | **115/115** |
+| `bxc-agency-core/tests/integration.php` con STATS activo | 146/146 |
+| `bxc-agency-core/tests/cross-modules.php` (Core, CAMPAIGNS, REPORTS, STATS) | 12/12 |
+| `php -l` de todos los archivos PHP · `node --check` de los JS | sin errores |
 
-## Cobertura
-1. Clasificación: bots, dispositivo/sistema, canales (orgánico, pagado por gclid, email, social pagado), rutas sin parámetros.
-2. Recolección: bot, host ajeno, sesión inválida, IP y CIDR excluidos, página vista, deduplicación, atribución de entrada/salida, ausencia de IP/UA, interacción monotónica, evento automático, propiedades sensibles descartadas, evento no declarado.
-3. Eventos REST: creación, normalización de clave, clave reservada/duplicada, selector obligatorio, regex inválida, hooks bloqueados, config JS sin eventos de servidor, conversión con valor, «una vez por sesión», evento de servidor atribuido por huella, `stats.conversion` en el bus.
-4. Leads: guardado, cifrado en base, atribución, mapeo de campos, campo sensible descartado, búsqueda por correo (hash), permisos, estado.
-5. Consultas e informes: totales, rebote, leads, canales, segmentos (dispositivo, página, evento), páginas, serie rellenada, explorador, 19 secciones, HTML escapado, CSV (BOM, fórmulas), XLSX, fuentes de REPORTS.
-6. Embudos: creación, validación, cálculo secuencial.
-7. Consolidación: hasta ayer, coherencia, idempotencia, modo agregado = detalle, desglose desde agregados.
-8. Envíos: saneamiento de destinatarios, próxima ejecución semanal/mensual, envío (un correo por destinatario, HTML, adjuntos, temporales borrados), registro, despachador, correo de prueba inválido.
-9. Migración 1.x: importación de visitas, conversión y lead cifrado.
-10. Permisos REST y saneamiento de ajustes.
-11. Limpieza por retención.
+La diferencia de recuento entre modos se debe a comprobaciones propias de cada modo (fuentes de REPORTS y cifrado cruzado con el Core en modo suite; permisos, hooks sin Core, actividad, WP-Cron y reescritura en modo independiente).
 
-Comprobación estática realizada en esta entrega: sintaxis de `assets/tracker.js` y `assets/stats.js` (ver informe de entrega).
+## Comprobaciones adicionales (manuales, en el mismo sitio)
+- **Cambio de modo**: un evento creado sin el Core se lee con el RecordType del Core y viceversa; un dato cifrado sin el Core se descifra con él; las 4 tareas recurrentes pasan de WP-Cron (`bxc_stats_job`) a Action Scheduler y de vuelta, sin avisos de PHP.
+- **Panel independiente** en el navegador (`/bxc-stats/stats`, servidor PHP embebido) con 600 sesiones de demostración en 30 días: resumen con indicadores y tablas, Ajustes (sin selector de cliente; tarjeta «Funcionamiento»), guardado de ajustes y su registro en *Actividad*; sin errores en la consola ni en el log de PHP. Menú *Estadísticas* y widget en el escritorio.
+- **Desinstalación** con `bxc_stats_delete_data`: 0 tablas, 0 opciones, 0 CPT, 0 tareas de WP-Cron y capacidades retiradas.
+
+## Cobertura de `tests/integration.php`
+1. Clasificación: bots, dispositivo/sistema, canales, rutas sin parámetros.
+2. Recolección: bot, host ajeno, sesión inválida, IP y CIDR excluidos, página vista, deduplicación, atribución, ausencia de IP/UA, interacción monotónica, eventos automáticos, propiedades sensibles, evento no declarado.
+3. Eventos REST: creación, clave normalizada/reservada/duplicada, validaciones, hooks bloqueados, conversión, «una vez por sesión», evento de servidor atribuido, `stats.conversion`.
+4. Leads: cifrado, atribución, mapeo, campo sensible descartado, búsqueda por correo, permisos, estado.
+5. Consultas e informes: totales, rebote, segmentos, serie, explorador, 19 secciones, HTML escapado, CSV/XLSX, fuentes de REPORTS (modo suite).
+6. Embudos. 7. Consolidación (idempotencia, agregados = detalle). 8. Envíos programados (correo por destinatario, adjuntos, despachador). 9. Migración 1.x. 10. Permisos REST y saneamiento de ajustes.
+11. Modo de funcionamiento: modo detectado, `meta.core`, URL del panel, cifrado propio y compatibilidad con el Core, respuestas binarias, RecordStore (validación, saneamiento, archivado, borrado) y, sin Core, permisos de administradores, hooks `bxc_event_*`, actividad, rutas del panel, WP-Cron, regla de reescritura y permisos de suscriptor.
+12. Limpieza: no borra detalle sin consolidar; sí tras consolidar.
+
+## Pendiente
+- Prueba manual con cada plugin de formularios real (CF7, WPForms, Gravity, Elementor Pro, Ninja, Fluent, WooCommerce).
+- Entrega real de correo con SMTP (en las pruebas se intercepta `wp_mail`).
+- PDF: generación con el motor de REPORTS en un servidor con dompdf operativo.

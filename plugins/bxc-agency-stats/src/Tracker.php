@@ -1,8 +1,8 @@
 <?php
 namespace BXC\Stats;
 
-use BXC\Core\Security\Crypto;
-use BXC\Core\Security\RateLimiter;
+use BXC\Stats\Lib\Crypto;
+use BXC\Stats\Lib\RateLimiter;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -129,7 +129,7 @@ final class Tracker {
 				try {
 					self::accept( $body, (string) ( $_SERVER['HTTP_USER_AGENT'] ?? '' ), Crypto::client_ip() ); // phpcs:ignore
 				} catch ( \Throwable $e ) {
-					\BXC\Core\Audit\ErrorLog::write( 'error', Module::ID, 'Recolección: ' . $e->getMessage() );
+					Host::error( 'Recolección: ' . $e->getMessage() );
 				}
 			}
 		}

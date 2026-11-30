@@ -1,8 +1,6 @@
 <?php
 namespace BXC\Stats;
 
-use BXC\Core\Frontend\Router;
-use BXC\Core\Install\Settings as CoreSettings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -79,7 +77,7 @@ final class ReportBuilder {
 			try {
 				$sec = self::section( $s, $q, $limit );
 			} catch ( \Throwable $e ) {
-				\BXC\Core\Audit\ErrorLog::write( 'error', Module::ID, 'Sección ' . $s . ': ' . $e->getMessage() );
+				Host::error( 'Sección ' . $s . ': ' . $e->getMessage() );
 				$sec = array( 'key' => $s, 'title' => self::SECTIONS[ $s ], 'columns' => array(), 'rows' => array(), 'note' => 'No se pudo calcular esta sección (error registrado).' );
 			}
 			if ( $sec ) {
@@ -261,7 +259,7 @@ final class ReportBuilder {
 	 */
 	public static function html( array $sections, array $meta ): string {
 		$e     = static fn( $s ) => esc_html( (string) $s );
-		$brand = (string) CoreSettings::get( 'brand_name' );
+		$brand = Host::brand();
 		$p     = $meta['period'];
 		$cmp   = 'none' === $p['compare'] ? '' : ( 'year' === $p['compare'] ? 'Comparado con el mismo período del año anterior' : 'Comparado con ' . Period::label( $p['prev_from'], $p['prev_to'] ) );
 		$c1    = '#3563f2';
@@ -299,7 +297,7 @@ final class ReportBuilder {
 			}
 			$html .= '</td></tr>';
 		}
-		$link  = Router::url( 'stats' );
+		$link  = Host::url( 'stats' );
 		$html .= '<tr><td style="padding:22px 26px;border-top:1px solid #dfe4ee;color:#6b7489;font-size:12px;line-height:1.5;">Ver el panel completo: <a href="' . esc_url( $link ) . '" style="color:' . $c1 . ';">' . $e( $link ) . '</a><br>Generado el ' . $e( wp_date( 'j/m/Y H:i' ) ) . ' por ' . $e( $brand ) . ' STATS. Medición propia sin cookies de terceros: las cifras pueden diferir de otras herramientas.';
 		if ( ! empty( $meta['footer'] ) ) {
 			$html .= '<br>' . $e( $meta['footer'] );
@@ -379,10 +377,10 @@ final class ReportBuilder {
 
 	/** PDF con el motor de BXC REPORTS (dompdf) si está activo y disponible. */
 	public static function pdf( string $html, string $title ): string|\WP_Error {
-		if ( ! bxc_core()->modules()->is_active( 'reports' ) || ! class_exists( '\\BXC\\Reports\\Pdf' ) || ! \BXC\Reports\Pdf::available() ) {
+		if ( ! Host::module_active( 'reports' ) || ! class_exists( '\\BXC\\Reports\\Pdf' ) || ! \BXC\Reports\Pdf::available() ) {
 			return new \WP_Error( 'bxc_pdf_unavailable', 'El PDF requiere el módulo BXC REPORTS activo (motor dompdf).', array( 'status' => 409 ) );
 		}
-		$r = \BXC\Reports\Pdf::render( $html, array( 'title' => $title, 'author' => (string) CoreSettings::get( 'brand_name' ) ) );
+		$r = \BXC\Reports\Pdf::render( $html, array( 'title' => $title, 'author' => Host::brand() ) );
 		return is_wp_error( $r ) ? $r : $r['bytes'];
 	}
 }

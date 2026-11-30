@@ -1,0 +1,63 @@
+/* BXC Agency — Layout de la aplicación (shell). Usa solo tokens del Design System. */
+.bxc-app { min-height: 100vh; display: grid; grid-template-columns: 260px 1fr; }
+.bxc-boot { grid-column: 1 / -1; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+
+/* Sidebar */
+.bxc-sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--bxc-surface); border-right: 1px solid var(--bxc-border); display: flex; flex-direction: column; z-index: var(--bxc-z-nav); }
+.bxc-brand { display: flex; align-items: center; gap: var(--bxc-sp-3); padding: var(--bxc-sp-5) var(--bxc-sp-5) var(--bxc-sp-4); font-weight: var(--bxc-fw-bold); font-size: var(--bxc-fs-lg); letter-spacing: -.01em; color: var(--bxc-text); text-decoration: none !important; }
+.bxc-brand__mark { width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg, var(--bxc-brand-500), var(--bxc-accent-500)); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; letter-spacing: .02em; box-shadow: 0 4px 12px rgba(53, 99, 242, .35); }
+.bxc-nav { padding: 0 var(--bxc-sp-3) var(--bxc-sp-4); flex: 1; }
+.bxc-nav__group { margin-top: var(--bxc-sp-4); }
+.bxc-nav__title { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; font-weight: var(--bxc-fw-semibold); color: var(--bxc-text-3); padding: 0 var(--bxc-sp-3); margin-bottom: 6px; }
+.bxc-nav__link { display: flex; align-items: center; gap: var(--bxc-sp-3); padding: 8px var(--bxc-sp-3); border-radius: var(--bxc-radius); color: var(--bxc-text-2) !important; font-size: var(--bxc-fs-sm); font-weight: var(--bxc-fw-medium); text-decoration: none !important; transition: background var(--bxc-dur), color var(--bxc-dur); }
+.bxc-nav__link:hover { background: var(--bxc-surface-2); color: var(--bxc-text) !important; }
+.bxc-nav__link[aria-current="page"] { background: var(--bxc-primary-soft); color: var(--bxc-primary-text) !important; }
+.bxc-nav__link .bxc-badge { margin-left: auto; }
+.bxc-nav__empty { font-size: var(--bxc-fs-xs); color: var(--bxc-text-3); padding: 2px var(--bxc-sp-3); }
+.bxc-sidebar__foot { padding: var(--bxc-sp-3) var(--bxc-sp-4); border-top: 1px solid var(--bxc-border); font-size: var(--bxc-fs-xs); color: var(--bxc-text-3); }
+
+/* Main */
+.bxc-main-wrap { min-width: 0; display: flex; flex-direction: column; }
+.bxc-topbar { position: sticky; top: 0; z-index: calc(var(--bxc-z-nav) - 10); height: 60px; display: flex; align-items: center; gap: var(--bxc-sp-3); padding: 0 var(--bxc-sp-6); background: color-mix(in srgb, var(--bxc-bg) 85%, transparent); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--bxc-border); }
+.bxc-topbar__title { font-weight: var(--bxc-fw-semibold); font-size: var(--bxc-fs-md); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bxc-topbar__menu { display: none; }
+.bxc-user { position: relative; }
+.bxc-user__btn { display: flex; align-items: center; gap: var(--bxc-sp-2); border: 1px solid transparent; background: none; padding: 4px 8px 4px 4px; border-radius: var(--bxc-radius-full); cursor: pointer; color: var(--bxc-text); font: inherit; font-size: var(--bxc-fs-sm); font-weight: var(--bxc-fw-medium); }
+.bxc-user__btn:hover { background: var(--bxc-surface-2); }
+.bxc-user__btn img { width: 30px; height: 30px; border-radius: 50%; }
+.bxc-user .bxc-menu { right: 0; top: calc(100% + 6px); }
+.bxc-bell { position: relative; }
+.bxc-bell__count { position: absolute; top: 2px; right: 2px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--bxc-critical); color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+
+.bxc-main { padding: var(--bxc-sp-6); max-width: 1440px; width: 100%; margin: 0 auto; flex: 1; }
+.bxc-main:focus, .bxc-main:focus-visible { outline: none; box-shadow: none; }
+.bxc-avatar-fallback { width: 30px; height: 30px; border-radius: 50%; background: var(--bxc-primary-soft); color: var(--bxc-primary-text); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+.bxc-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--bxc-sp-4); margin-bottom: var(--bxc-sp-6); flex-wrap: wrap; }
+.bxc-page-head p { margin: 6px 0 0; color: var(--bxc-text-3); }
+.bxc-breadcrumb { font-size: var(--bxc-fs-sm); color: var(--bxc-text-3); margin-bottom: 6px; display: flex; gap: 6px; align-items: center; }
+
+/* Tarjetas de aplicaciones */
+.bxc-apps { display: grid; gap: var(--bxc-sp-4); grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.bxc-app-card { display: flex; flex-direction: column; gap: var(--bxc-sp-3); color: inherit !important; text-decoration: none !important; }
+.bxc-app-card__icon { width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: var(--bxc-primary-soft); color: var(--bxc-primary-text); }
+.bxc-app-card__foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; font-size: var(--bxc-fs-sm); color: var(--bxc-text-3); }
+.bxc-section-title { display: flex; align-items: center; justify-content: space-between; margin: var(--bxc-sp-8) 0 var(--bxc-sp-3); }
+.bxc-section-title:first-child { margin-top: 0; }
+
+.bxc-scrim { display: none; }
+
+@media (max-width: 960px) {
+	.bxc-app { grid-template-columns: 1fr; }
+	.bxc-sidebar { position: fixed; left: 0; top: 0; width: 280px; transform: translateX(-100%); visibility: hidden; transition: transform 220ms var(--bxc-ease), visibility 0s 220ms; }
+	.bxc-app.is-nav-open .bxc-sidebar { transform: none; visibility: visible; box-shadow: var(--bxc-shadow-lg); transition: transform 220ms var(--bxc-ease); }
+	.bxc-app.is-nav-open .bxc-scrim { display: block; position: fixed; inset: 0; background: rgba(8, 12, 24, .5); z-index: calc(var(--bxc-z-nav) - 1); }
+	.bxc-topbar { padding: 0 var(--bxc-sp-4); }
+	.bxc-topbar__menu { display: inline-flex; }
+	.bxc-main { padding: var(--bxc-sp-4); }
+	.bxc-user__name { display: none; }
+}
+@media (max-width: 560px) {
+	.bxc-dl { grid-template-columns: 1fr; gap: 2px 0; }
+	.bxc-dl dd { margin-bottom: 8px; }
+	.bxc-table th, .bxc-table td { padding: 10px 12px; }
+}

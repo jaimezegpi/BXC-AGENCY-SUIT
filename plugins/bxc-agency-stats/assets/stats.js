@@ -1,4 +1,4 @@
-/* BXC Agency STATS — panel de métricas, eventos, embudos, leads, informes y envíos programados. Usa el framework BXC del Core. */
+/* BXC Agency STATS — panel de métricas, eventos, embudos, leads, informes y envíos programados. Usa el framework BXC del Core (o su copia en assets/app en modo independiente). */
 ( function ( B ) {
 	'use strict';
 	if ( ! B ) return;
@@ -47,9 +47,10 @@
 		[ 'stats', 'Resumen', 'home' ], [ 'stats/acquisition', 'Adquisición', 'megaphone' ], [ 'stats/behavior', 'Comportamiento', 'layers' ], [ 'stats/audience', 'Audiencia', 'users' ],
 		[ 'stats/events', 'Eventos', 'flag' ], [ 'stats/funnels', 'Embudos', 'filter' ], [ 'stats/realtime', 'Tiempo real', 'activity' ], [ 'stats/explore', 'Registros', 'list' ],
 		[ 'stats/leads', 'Leads', 'user', 'leads' ], [ 'stats/reports', 'Informes', 'report' ], [ 'stats/schedules', 'Envíos', 'mail', 'reports' ], [ 'stats/settings', 'Ajustes', 'settings', 'edit' ],
+		[ 'stats/activity', 'Actividad', 'shield', 'edit', 'standalone' ],
 	];
 	function subnav( route ) {
-		return h( 'nav', { class: 'bxc-st-tabs', 'aria-label': 'Secciones de estadísticas' }, TABS.filter( ( t ) => ! t[ 3 ] || ( META && META.caps[ t[ 3 ] ] ) ).map( ( [ r, l, ic ] ) => {
+		return h( 'nav', { class: 'bxc-st-tabs', 'aria-label': 'Secciones de estadísticas' }, TABS.filter( ( t ) => ( ! t[ 3 ] || ( META && META.caps[ t[ 3 ] ] ) ) && ( t[ 4 ] !== 'standalone' || ( META && ! META.core ) ) ).map( ( [ r, l, ic ] ) => {
 			const qs = location.search;
 			return h( 'a', { class: 'bxc-st-tab', href: B.routeHref( r ) + qs, 'data-route': r + qs, 'aria-current': r === route ? 'page' : null }, icon( ic, 15 ), l );
 		} ) );
@@ -586,7 +587,7 @@
 			META.caps.export && META.xlsx ? h( 'button', { class: 'bxc-btn bxc-btn--secondary', type: 'button', onclick: () => dl( 'xlsx' ) }, icon( 'download', 16 ), 'Descargar Excel' ) : null,
 			META.caps.export && META.pdf ? h( 'button', { class: 'bxc-btn bxc-btn--secondary', type: 'button', onclick: () => dl( 'pdf' ) }, icon( 'report', 16 ), 'Descargar PDF' ) : null,
 			META.caps.reports ? h( 'button', { class: 'bxc-btn', type: 'button', onclick: () => scheduleModal( { name: 'Informe de estadísticas', sections: picker.value(), filters: st.filters, frequency: 'weekly', weekday: 1, monthday: 1, hour: 8, preset: 'auto', compare: st.compare, formats: [ 'xlsx' ], rows: 10, skip_empty: true, status: 'active', recipients: '' }, null, () => B.navigate( 'stats/schedules' ) ) }, icon( 'mail', 16 ), 'Programar envío por correo' ) : null,
-			META.pdf ? null : note( 'Active BXC REPORTS para PDF y para incluir estos datos en sus informes de cliente (fuentes «STATS»).' )
+			META.pdf ? null : note( META.core ? 'Active BXC REPORTS para PDF y para incluir estos datos en sus informes de cliente (fuentes «STATS»).' : 'El PDF y los informes por cliente requieren BXC Agency Suite (Core + REPORTS). Excel y CSV funcionan sin ella.' )
 		);
 		ctx.el.append( h( 'div', { class: 'bxc-st-report' }, card( 'Secciones', h( 'div', { class: 'bxc-stack' }, picker, actions ) ), card( 'Vista previa', frame ) ) );
 		load().catch( B.errorToast );
@@ -620,8 +621,8 @@
 			B.field( { label: 'utm_source', name: 'f_utm_source', value: flt.utm_source || '' } ),
 			B.field( { label: 'Canal', name: 'f_channel', type: 'select', value: flt.channel || '', options: [ { value: '', label: 'Todos' } ].concat( META.channels ) } ),
 			B.field( { label: 'Página vista (* = prefijo)', name: 'f_path', value: flt.path || '' } ),
-			B.clientPicker( { value: rec.client_id || 0, label: 'Cliente (informe para)' } ),
-			B.recordPicker( { module: 'campaigns', base: 'campaigns', name: 'campaign_id', value: rec.campaign_id || 0, label: 'Campaña de la suite (filtra por su utm_campaign)' } )
+			META.core ? B.clientPicker( { value: rec.client_id || 0, label: 'Cliente (informe para)' } ) : null,
+			META.campaigns ? B.recordPicker( { module: 'campaigns', base: 'campaigns', name: 'campaign_id', value: rec.campaign_id || 0, label: 'Campaña de la suite (filtra por su utm_campaign)' } ) : null
 		);
 		const sync = () => {
 			const f = form.querySelector( '[name="frequency"]' ).value;
@@ -708,7 +709,7 @@
 				B.field( { label: 'Rutas excluidas (prefijos)', name: 'exclude_paths', type: 'textarea', value: s.exclude_paths } ),
 				B.field( { label: 'Dominios adicionales propios (no cuentan como referencia)', name: 'allowed_hosts', type: 'textarea', value: s.allowed_hosts, placeholder: 'tienda.midominio.cl' } ),
 				B.field( { label: 'Cabecera de país del CDN (opcional)', name: 'country_header', value: s.country_header, placeholder: 'CF_IPCOUNTRY', help: 'Detecta automáticamente Cloudflare, CloudFront y Fastly.' } ),
-				h( 'div', { class: 'bxc-field' }, h( 'span', { class: 'bxc-label' }, 'Cliente dueño de este sitio' ), B.clientPicker( { name: 'client_id', value: s.client_id, label: 'Para informes de REPORTS por cliente' } ) )
+				META.core ? h( 'div', { class: 'bxc-field' }, h( 'span', { class: 'bxc-label' }, 'Cliente dueño de este sitio' ), B.clientPicker( { name: 'client_id', value: s.client_id, label: 'Para informes de REPORTS por cliente' } ) ) : null
 			) ),
 			card( 'Eventos automáticos', h( 'div', { class: 'bxc-stack' }, group( 'auto', s.auto_labels ), B.field( { label: 'Extensiones de descarga', name: 'download_ext', value: s.download_ext } ) ) ),
 			card( 'Leads (datos personales)', h( 'div', { class: 'bxc-form-grid' },
@@ -723,7 +724,7 @@
 			card( 'Retención y alertas', h( 'div', { class: 'bxc-form-grid' },
 				B.field( { label: 'Detalle de visitas y eventos (días)', name: 'raw_retention_days', type: 'number', value: s.raw_retention_days, attrs: { min: 30, max: 1100 }, help: 'Permite filtros, embudos y registros. Después se conservan agregados diarios.' } ),
 				B.field( { label: 'Agregados diarios (días)', name: 'daily_retention_days', type: 'number', value: s.daily_retention_days, attrs: { min: 90, max: 3650 } } ),
-				chk( 'anomaly_alerts', 'Avisar de picos o caídas de tráfico (notificación de la suite)' ),
+				chk( 'anomaly_alerts', META.core ? 'Avisar de picos o caídas de tráfico (notificación de la suite)' : 'Avisar de picos o caídas de tráfico (las caídas, también por correo a los administradores)' ),
 				B.field( { label: 'Umbral de variación (%)', name: 'anomaly_threshold', type: 'number', value: s.anomaly_threshold, attrs: { min: 10, max: 500 } } ),
 				B.field( { label: 'Mínimo de sesiones diarias para alertar', name: 'anomaly_min_sessions', type: 'number', value: s.anomaly_min_sessions, attrs: { min: 1 } } ),
 				B.field( { label: 'Máximo de destinatarios por envío', name: 'max_recipients', type: 'number', value: s.max_recipients, attrs: { min: 1, max: 50 } } )
@@ -758,9 +759,32 @@
 		ctx.el.append( card( 'Integración para desarrolladores', h( 'div', { class: 'bxc-stack bxc-small' },
 			h( 'p', null, 'Navegador: ', h( 'code', { class: 'bxc-mono' }, "bxcStats.track('clave', { label: 'texto', value: 100 })" ) ),
 			h( 'p', null, 'PHP: ', h( 'code', { class: 'bxc-mono' }, "do_action( 'bxc_stats_track', 'clave', [ 'label' => 'texto', 'value' => 100 ] );" ) ),
-			h( 'p', null, 'Otros módulos: ', h( 'code', { class: 'bxc-mono' }, "bxc_core_service( 'stats.query' )->overview( [ 'preset' => 'last_30' ] )" ) ),
-			h( 'p', null, 'Eventos del bus: stats.conversion, stats.lead.created, stats.report.sent, stats.report.failed, stats.anomaly.' )
+			META.core ? h( 'p', null, 'Otros módulos: ', h( 'code', { class: 'bxc-mono' }, "bxc_core_service( 'stats.query' )->overview( [ 'preset' => 'last_30' ] )" ) ) : h( 'p', null, 'Otros plugins: ', h( 'code', { class: 'bxc-mono' }, "( new \\BXC\\Stats\\Api() )->overview( [ 'preset' => 'last_30' ] )" ) ),
+			h( 'p', null, 'Eventos (hooks bxc_event_*): stats.conversion, stats.lead.created, stats.report.sent, stats.report.failed, stats.anomaly.' )
 		) ) );
+		ctx.el.append( card( 'Funcionamiento', h( 'div', { class: 'bxc-stack bxc-small' },
+			h( 'p', null, META.core ? 'Integrado en BXC Agency Suite: permisos, notificaciones, auditoría, clientes, campañas y REPORTS de la suite.' : 'Modo independiente: funciona sin BXC Agency Core. Al activar el Core (1.3.0 o superior) STATS se integra en la suite sin perder datos.' ),
+			h( 'p', null, 'Tareas en segundo plano (agregados diarios, envíos programados, limpieza, alertas): ' + ( { action_scheduler: 'Action Scheduler de la suite.', system: 'cron del sistema (DISABLE_WP_CRON activo).', wp_cron: 'WP-Cron, que se ejecuta con las visitas. Para envíos puntuales en sitios con poco tráfico, configure un cron real del sistema que llame a wp-cron.php.' }[ META.cron ] || '' ) )
+		) ) );
+	} } );
+
+	/* ------------------------------------------------------------------ Vista: Actividad (modo independiente; con el Core se usa su auditoría) */
+	B.registerView( 'stats/activity', { title: 'Actividad', async render( ctx ) {
+		await meta();
+		head( ctx, 'stats/activity', 'Actividad', 'Consultas y exportaciones de leads, cambios de ajustes, envíos, avisos y errores (últimas 300 entradas).' );
+		const KIND = { audit: [ 'info', 'Auditoría' ], notice: [ 'warning', 'Aviso' ], error: [ 'critical', 'Error' ] };
+		ctx.el.append( card( 'Registro', B.dataList( {
+			endpoint: 'stats/activity',
+			search: false,
+			filters: [ { name: 'kind', label: 'Tipo', options: [ { value: 'audit', label: 'Auditoría' }, { value: 'notice', label: 'Avisos' }, { value: 'error', label: 'Errores' } ] } ],
+			columns: [
+				{ key: 'at', label: 'Fecha', render: ( r ) => h( 'span', { class: 'bxc-small' }, B.fmt.datetime( r.at ) ) },
+				{ key: 'kind', label: 'Tipo', render: ( r ) => B.statusBadge( r.kind, KIND ) },
+				{ key: 'message', label: 'Detalle', render: ( r ) => h( 'div', null, r.message, r.detail ? h( 'div', { class: 'bxc-small bxc-muted' }, r.detail ) : null ) },
+				{ key: 'user_name', label: 'Usuario' },
+			],
+			empty: { icon: 'shield', title: 'Sin actividad registrada', text: 'Aquí aparecerán las acciones sobre leads, ajustes y envíos.' },
+		} ) ) );
 	} } );
 
 	/* ------------------------------------------------------------------ Acciones cruzadas */

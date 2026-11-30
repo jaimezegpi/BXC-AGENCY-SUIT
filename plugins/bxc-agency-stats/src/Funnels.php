@@ -1,7 +1,6 @@
 <?php
 namespace BXC\Stats;
 
-use BXC\Core\Records\RecordType;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -12,11 +11,11 @@ defined( 'ABSPATH' ) || exit;
 final class Funnels {
 	public const MAX_STEPS = 8;
 	public const MAX_ROWS  = 200000;
-	private static ?RecordType $type = null;
+	private static ?object $type = null;
 
-	public static function type(): RecordType {
+	public static function type(): object {
 		if ( null === self::$type ) {
-			self::$type = new RecordType(
+			self::$type = Host::record_type(
 				array(
 					'module'          => Module::ID,
 					'post_type'       => 'bxc_stats_funnel',

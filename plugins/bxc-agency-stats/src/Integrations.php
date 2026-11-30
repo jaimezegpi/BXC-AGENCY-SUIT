@@ -70,7 +70,7 @@ final class Integrations {
 			}
 			return Leads::store( $source, $ref, $title, $fields );
 		} catch ( \Throwable $e ) {
-			\BXC\Core\Audit\ErrorLog::write( 'error', Module::ID, sprintf( 'Integración %s: %s', $source, $e->getMessage() ) );
+			Host::error( sprintf( 'Integración %s: %s', $source, $e->getMessage() ) );
 			return 0;
 		}
 	}

@@ -1,12 +1,11 @@
 <?php
 namespace BXC\Stats;
 
-use BXC\Core\Records\RecordType;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Eventos propios configurados por el usuario (CPT bxc_stats_event mediante RecordType del Core).
+ * Eventos propios configurados por el usuario (CPT bxc_stats_event mediante el RecordType del Core o el RecordStore propio, ver Host).
  * Cada evento define un disparador (navegador o servidor), qué capturar como etiqueta/valor y si cuenta como conversión.
  * Los eventos automáticos (enlaces externos, descargas, scroll…) usan claves reservadas.
  */
@@ -39,11 +38,11 @@ final class Events {
 	/** Hooks de alta frecuencia que no se pueden usar como disparador. */
 	private const BLOCKED_HOOKS = '/^(init|wp_loaded|plugins_loaded|setup_theme|after_setup_theme|wp|template_redirect|wp_head|wp_footer|wp_enqueue_scripts|the_content|the_post|loop_start|loop_end|shutdown|admin_init|admin_menu|rest_api_init|parse_request|pre_get_posts|posts_selection|query|all|gettext.*|sanitize_.*|option_.*|pre_option_.*|bxc_.*|wp_redirect|wp_mail|http_api_debug)$/';
 
-	private static ?RecordType $type = null;
+	private static ?object $type = null;
 
-	public static function type(): RecordType {
+	public static function type(): object {
 		if ( null === self::$type ) {
-			self::$type = new RecordType(
+			self::$type = Host::record_type(
 				array(
 					'module'          => Module::ID,
 					'post_type'       => 'bxc_stats_event',

@@ -1,11 +1,10 @@
 <?php
 /**
  * Plugin Name:       BXC Agency STATS
- * Description:       Métricas completas del sitio (sin depender de terceros): visitas, sesiones, fuentes, campañas UTM, dispositivos, eventos configurables, conversiones, embudos, leads atribuidos, informes y envíos programados por correo. Sucesor de BXC-Stats 1.x.
- * Version:           2.0.0
+ * Description:       Métricas completas del sitio (sin depender de terceros): visitas, sesiones, fuentes, campañas UTM, dispositivos, eventos configurables, conversiones, embudos, leads atribuidos, informes y envíos programados por correo. Funciona solo o integrado en BXC Agency Suite (con BXC Agency Core). Sucesor de BXC-Stats 1.x.
+ * Version:           2.1.0
  * Requires at least: 6.4
  * Requires PHP:      8.1
- * Requires Plugins:  bxc-agency-core
  * Author:            BXC Agency · Jaime A. Zegpi B.
  * License:           GPL-2.0-or-later
  * Text Domain:       bxc-agency-stats
@@ -13,10 +12,11 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BXC_STATS_VERSION', '2.0.0' );
+define( 'BXC_STATS_VERSION', '2.1.0' );
 define( 'BXC_STATS_FILE', __FILE__ );
 define( 'BXC_STATS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BXC_STATS_URL', plugin_dir_url( __FILE__ ) );
+/** Versión mínima del Core para funcionar como módulo de la suite; sin él (o con una anterior), modo independiente. */
 define( 'BXC_STATS_REQUIRES_CORE', '1.3.0' );
 
 spl_autoload_register(
@@ -31,40 +31,23 @@ spl_autoload_register(
 	}
 );
 
-add_action(
-	'plugins_loaded',
-	static function () {
-		if ( ! function_exists( 'bxc_core_is_compatible' ) || ! bxc_core_is_compatible( BXC_STATS_REQUIRES_CORE ) ) {
-			add_action(
-				'admin_notices',
-				static function () {
-					printf( '<div class="notice notice-error"><p>%s</p></div>', esc_html( sprintf( 'BXC Agency STATS requiere BXC Agency Core %s o superior activo. El módulo no se ha inicializado.', BXC_STATS_REQUIRES_CORE ) ) );
-				}
-			);
-			return;
-		}
-		\BXC\Stats\Module::boot();
-	},
-	10
-);
+// Prioridad 10: el Core (si existe) ya se inicializó en la 5 y su registro de módulos abre en la 20.
+add_action( 'plugins_loaded', array( '\\BXC\\Stats\\Module', 'boot' ), 10 );
 
 register_activation_hook(
 	__FILE__,
 	static function () {
-		if ( class_exists( '\\BXC\\Stats\\Installer' ) ) {
-			\BXC\Stats\Installer::activate();
-		}
+		\BXC\Stats\Installer::activate();
+		\BXC\Stats\App::grant_caps();
+		update_option( 'bxc_stats_flush_rewrite', 1, false );
 	}
 );
 
 register_deactivation_hook(
 	__FILE__,
 	static function () {
-		if ( function_exists( 'as_unschedule_all_actions' ) ) {
-			foreach ( array( 'stats.rollup', 'stats.dispatch', 'stats.cleanup', 'stats.anomaly' ) as $job ) {
-				as_unschedule_all_actions( 'bxc_core_job', array( array( 'job' => $job, 'args' => array(), 'attempt' => 1 ) ), 'bxc-agency' );
-			}
-		}
-		delete_transient( 'bxc_stats_schedules_ok' );
+		\BXC\Stats\Jobs::unschedule_all();
+		delete_option( 'bxc_stats_mode' );
+		flush_rewrite_rules( false );
 	}
 );

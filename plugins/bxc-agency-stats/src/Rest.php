@@ -1,10 +1,7 @@
 <?php
 namespace BXC\Stats;
 
-use BXC\Core\Records\RecordsController;
-use BXC\Core\Rest\RestApi;
-use BXC\Core\Security\Access;
-use BXC\Core\Security\RateLimiter;
+use BXC\Stats\Lib\RateLimiter;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -13,20 +10,20 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Rest {
 	public function register(): void {
-		$ns   = RestApi::NS;
-		$view = Access::rest( 'bxc_stats_view' );
-		$edit = Access::rest( 'bxc_stats_edit' );
-		$rep  = Access::rest( 'bxc_stats_reports' );
-		$lead = Access::rest( 'bxc_stats_leads' );
-		$exp  = Access::rest( 'bxc_stats_export' );
+		$ns   = 'bxc/v1';
+		$view = Host::rest_permission( 'bxc_stats_view' );
+		$edit = Host::rest_permission( 'bxc_stats_edit' );
+		$rep  = Host::rest_permission( 'bxc_stats_reports' );
+		$lead = Host::rest_permission( 'bxc_stats_leads' );
+		$exp  = Host::rest_permission( 'bxc_stats_export' );
 		$id   = array( 'id' => array( 'type' => 'integer', 'required' => true, 'sanitize_callback' => 'absint' ) );
 		$r    = static function ( string $path, string $methods, callable $cb, callable $perm, array $args = array() ) use ( $ns ) {
 			register_rest_route( $ns, '/stats/' . $path, array( 'methods' => $methods, 'callback' => $cb, 'permission_callback' => $perm, 'args' => $args ) );
 		};
 
-		( new RecordsController( Events::type(), 'stats/events', array( 'read' => 'bxc_stats_view', 'edit' => 'bxc_stats_edit', 'delete' => 'bxc_stats_edit' ), 'stats/events' ) )->register();
-		( new RecordsController( Funnels::type(), 'stats/funnels', array( 'read' => 'bxc_stats_view', 'edit' => 'bxc_stats_edit', 'delete' => 'bxc_stats_edit' ), 'stats/funnels' ) )->register();
-		( new RecordsController( Schedules::type(), 'stats/schedules', array( 'read' => 'bxc_stats_reports', 'edit' => 'bxc_stats_reports', 'delete' => 'bxc_stats_reports' ), 'stats/schedules' ) )->register();
+		Host::register_records( Events::type(), 'stats/events', array( 'read' => 'bxc_stats_view', 'edit' => 'bxc_stats_edit', 'delete' => 'bxc_stats_edit' ), 'stats/events' );
+		Host::register_records( Funnels::type(), 'stats/funnels', array( 'read' => 'bxc_stats_view', 'edit' => 'bxc_stats_edit', 'delete' => 'bxc_stats_edit' ), 'stats/funnels' );
+		Host::register_records( Schedules::type(), 'stats/schedules', array( 'read' => 'bxc_stats_reports', 'edit' => 'bxc_stats_reports', 'delete' => 'bxc_stats_reports' ), 'stats/schedules' );
 
 		$r( 'meta', 'GET', array( $this, 'meta' ), $view );
 		$r( 'overview', 'GET', array( $this, 'overview' ), $view );
@@ -86,7 +83,7 @@ final class Rest {
 			$events[] = array( 'value' => $k, 'label' => $v );
 		}
 		$reports = array();
-		if ( bxc_core()->modules()->is_active( 'reports' ) && current_user_can( 'bxc_reports_view' ) ) {
+		if ( Host::module_active( 'reports' ) && current_user_can( 'bxc_reports_view' ) ) {
 			[ $items ] = \BXC\Reports\Module::type()->query( array(), 100, 0 );
 			$reports   = array_map( static fn( $i ) => array( 'value' => $i['id'], 'label' => $i['title'] ?? ( $i['name'] ?? '#' . $i['id'] ) ), $items );
 		}
@@ -106,14 +103,16 @@ final class Rest {
 				'catalog'   => Events::catalog(),
 				'lead_statuses' => self::opts( Leads::STATUSES ),
 				'reports'   => $reports,
-				'pdf'       => bxc_core()->modules()->is_active( 'reports' ),
+				'pdf'       => Host::module_active( 'reports' ),
 				'xlsx'      => Export::xlsx_available(),
 				'raw_since' => Query::raw_since(),
 				'identity'  => Settings::get( 'identity' ),
 				'leads'     => (bool) Settings::get( 'leads' ),
 				'tracking'  => (bool) Settings::get( 'tracking' ),
 				'currency'  => Settings::get( 'currency' ),
-				'campaigns' => bxc_core()->modules()->is_active( 'campaigns' ),
+				'campaigns' => Host::module_active( 'campaigns' ),
+				'core'      => Host::core(), // false: modo independiente (sin clientes, campañas ni REPORTS de la suite).
+				'cron'      => Host::core() ? 'action_scheduler' : ( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ? 'system' : 'wp_cron' ),
 				'caps'      => array(
 					'edit'    => current_user_can( 'bxc_stats_edit' ),
 					'reports' => current_user_can( 'bxc_stats_reports' ),
@@ -166,7 +165,7 @@ final class Rest {
 	public function report_html( \WP_REST_Request $r ): \WP_REST_Response {
 		$q    = self::q( $r );
 		$html = ReportBuilder::html( ReportBuilder::build( $q, self::sections( $r ), 10 ), array( 'title' => 'Informe de estadísticas', 'period' => $q['period'], 'filters_label' => ReportBuilder::filters_label( $q['filters'] ) ) );
-		return RestApi::raw( $html, 'text/html; charset=utf-8', '', true );
+		return Host::raw( $html, 'text/html; charset=utf-8', '', true );
 	}
 
 	/** Exportación: dataset = report | breakdown | explore; format = csv | xlsx | pdf. */
@@ -204,19 +203,19 @@ final class Rest {
 				$sheets   = ReportBuilder::sheets( $sections );
 				$html     = 'pdf' === $format ? ReportBuilder::html( $sections, array( 'title' => 'Informe de estadísticas', 'period' => $q['period'], 'filters_label' => ReportBuilder::filters_label( $q['filters'] ) ) ) : '';
 		}
-		bxc_core_service( 'audit' )->log( Module::ID, 'exported', sprintf( 'Exportación %s (%s) %s', $dataset, $format, $q['period']['label'] ) );
+		Host::audit( Module::ID, 'exported', sprintf( 'Exportación %s (%s) %s', $dataset, $format, $q['period']['label'] ) );
 		if ( 'xlsx' === $format ) {
 			$bytes = Export::xlsx( $sheets );
-			return is_wp_error( $bytes ) ? $bytes : RestApi::raw( $bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $name . '.xlsx' );
+			return is_wp_error( $bytes ) ? $bytes : Host::raw( $bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $name . '.xlsx' );
 		}
 		if ( 'pdf' === $format ) {
 			if ( '' === $html ) {
 				return new \WP_Error( 'bxc_invalid', 'El PDF solo está disponible para el informe completo.', array( 'status' => 400 ) );
 			}
 			$pdf = ReportBuilder::pdf( $html, 'Informe de estadísticas' );
-			return is_wp_error( $pdf ) ? $pdf : RestApi::raw( $pdf, 'application/pdf', $name . '.pdf' );
+			return is_wp_error( $pdf ) ? $pdf : Host::raw( $pdf, 'application/pdf', $name . '.pdf' );
 		}
-		return RestApi::raw( Export::csv( $sheets ), 'text/csv; charset=utf-8', $name . '.csv' );
+		return Host::raw( Export::csv( $sheets ), 'text/csv; charset=utf-8', $name . '.csv' );
 	}
 
 	public function funnel( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
@@ -249,7 +248,7 @@ final class Rest {
 		if ( ! $rec ) {
 			return new \WP_Error( 'bxc_not_found', 'Envío programado no encontrado.', array( 'status' => 404 ) );
 		}
-		return RestApi::raw( Schedules::render( $rec )['html'], 'text/html; charset=utf-8', '', true );
+		return Host::raw( Schedules::render( $rec )['html'], 'text/html; charset=utf-8', '', true );
 	}
 
 	public function deliveries( \WP_REST_Request $r ): \WP_REST_Response {
@@ -274,11 +273,11 @@ final class Rest {
 			}
 		}
 		if ( $changed ) {
-			bxc_core_service( 'audit' )->log( Module::ID, 'settings_updated', 'Ajustes de STATS: ' . implode( ', ', array_slice( $changed, 0, 12 ) ), '', 0, array( 'fields' => $changed ) );
+			Host::audit( Module::ID, 'settings_updated', 'Ajustes de STATS: ' . implode( ', ', array_slice( $changed, 0, 12 ) ), '', 0, array( 'fields' => $changed ) );
 			if ( in_array( 'leads', $changed, true ) ) {
-				bxc_core_service( 'audit' )->log( Module::ID, $after['leads'] ? 'leads_enabled' : 'leads_disabled', $after['leads'] ? 'Captura de leads con datos personales activada.' : 'Captura de leads desactivada.' );
+				Host::audit( Module::ID, $after['leads'] ? 'leads_enabled' : 'leads_disabled', $after['leads'] ? 'Captura de leads con datos personales activada.' : 'Captura de leads desactivada.' );
 			}
-			bxc_core_service( 'summary' )->invalidate( Module::ID );
+			Host::invalidate_summary();
 			Query::bust();
 		}
 		return new \WP_REST_Response( Settings::public_view() );
@@ -318,7 +317,7 @@ final class Rest {
 		// El listado muestra los datos de contacto: quien tiene el permiso los ve y la consulta queda auditada.
 		[ $items, $total ] = Leads::query( self::lead_filters( $r ), $per, $off, true );
 		if ( $items ) {
-			bxc_core_service( 'audit' )->log( Module::ID, 'leads_viewed', sprintf( 'Consulta de leads (%d registros, página %d)', count( $items ), $page ) );
+			Host::audit( Module::ID, 'leads_viewed', sprintf( 'Consulta de leads (%d registros, página %d)', count( $items ), $page ) );
 		}
 		return self::paged( $items, $total, $per, $page );
 	}
@@ -328,7 +327,7 @@ final class Rest {
 		if ( ! $l ) {
 			return new \WP_Error( 'bxc_not_found', 'Lead no encontrado.', array( 'status' => 404 ) );
 		}
-		bxc_core_service( 'audit' )->log( Module::ID, 'lead_viewed', 'Lead #' . $l['id'] . ' consultado', 'bxc_stats_lead', $l['id'] );
+		Host::audit( Module::ID, 'lead_viewed', 'Lead #' . $l['id'] . ' consultado', 'bxc_stats_lead', $l['id'] );
 		return new \WP_REST_Response( $l );
 	}
 
@@ -340,8 +339,8 @@ final class Rest {
 		if ( ! Leads::set_status( (int) $r['id'], $status ) ) {
 			return new \WP_Error( 'bxc_invalid', 'Estado no válido.', array( 'status' => 400, 'field' => 'status' ) );
 		}
-		bxc_core_service( 'audit' )->log( Module::ID, 'lead_status', 'Lead #' . (int) $r['id'] . ': ' . Leads::STATUSES[ $status ], 'bxc_stats_lead', (int) $r['id'] );
-		bxc_core_service( 'events' )->emit( 'stats.lead.updated', array( 'id' => (int) $r['id'], 'status' => $status ) );
+		Host::audit( Module::ID, 'lead_status', 'Lead #' . (int) $r['id'] . ': ' . Leads::STATUSES[ $status ], 'bxc_stats_lead', (int) $r['id'] );
+		Host::emit( 'stats.lead.updated', array( 'id' => (int) $r['id'], 'status' => $status ) );
 		return new \WP_REST_Response( Leads::get( (int) $r['id'] ) );
 	}
 
@@ -349,7 +348,7 @@ final class Rest {
 		if ( ! Leads::delete( (int) $r['id'] ) ) {
 			return new \WP_Error( 'bxc_not_found', 'Lead no encontrado.', array( 'status' => 404 ) );
 		}
-		bxc_core_service( 'audit' )->log( Module::ID, 'lead_deleted', 'Lead #' . (int) $r['id'] . ' eliminado', 'bxc_stats_lead', (int) $r['id'] );
+		Host::audit( Module::ID, 'lead_deleted', 'Lead #' . (int) $r['id'] . ' eliminado', 'bxc_stats_lead', (int) $r['id'] );
 		return new \WP_REST_Response( array( 'deleted' => true ) );
 	}
 
@@ -367,12 +366,12 @@ final class Rest {
 		}
 		$sheets = array( array( 'title' => 'Leads', 'columns' => $cols, 'rows' => $items ) );
 		$format = sanitize_key( (string) $r->get_param( 'format' ) );
-		bxc_core_service( 'audit' )->log( Module::ID, 'leads_exported', sprintf( 'Exportación de %d leads (%s)', count( $items ), $format ?: 'csv' ) );
+		Host::audit( Module::ID, 'leads_exported', sprintf( 'Exportación de %d leads (%s)', count( $items ), $format ?: 'csv' ) );
 		$name = 'leads-' . wp_date( 'Y-m-d' );
 		if ( 'xlsx' === $format ) {
 			$bytes = Export::xlsx( $sheets );
-			return is_wp_error( $bytes ) ? $bytes : RestApi::raw( $bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $name . '.xlsx' );
+			return is_wp_error( $bytes ) ? $bytes : Host::raw( $bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $name . '.xlsx' );
 		}
-		return RestApi::raw( Export::csv( $sheets ), 'text/csv; charset=utf-8', $name . '.csv' );
+		return Host::raw( Export::csv( $sheets ), 'text/csv; charset=utf-8', $name . '.csv' );
 	}
 }

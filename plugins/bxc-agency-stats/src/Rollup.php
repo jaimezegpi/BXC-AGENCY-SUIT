@@ -1,7 +1,6 @@
 <?php
 namespace BXC\Stats;
 
-use BXC\Core\Frontend\Router;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -103,18 +102,18 @@ final class Rollup {
 		}
 		$up   = $delta > 0;
 		$info = array( 'day' => $y, 'sessions' => $cur, 'baseline' => round( $base, 1 ), 'delta' => $delta );
-		bxc_core_service( 'notifications' )->notify(
+		Host::notify(
 			array(
 				'module'     => Module::ID,
 				'level'      => $up ? 'info' : 'warning',
 				'title'      => $up ? sprintf( 'Pico de tráfico: +%s %%', $delta ) : sprintf( 'Caída de tráfico: %s %%', $delta ),
 				'message'    => sprintf( 'Ayer %d sesiones frente a una media de %s en los 7 días anteriores.', $cur, number_format_i18n( $base, 1 ) ),
-				'link'       => '/' . Router::base() . '/stats',
+				'route'       => 'stats',
 				'group_key'  => 'stats:anomaly:' . $y,
 				'capability' => 'bxc_stats_view',
 			)
 		);
-		bxc_core_service( 'events' )->emit( 'stats.anomaly', $info );
+		Host::emit( 'stats.anomaly', $info );
 		return $info;
 	}
 }

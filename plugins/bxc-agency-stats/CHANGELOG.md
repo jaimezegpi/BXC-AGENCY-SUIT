@@ -1,5 +1,27 @@
 # Changelog — BXC Agency STATS
 
+## 2.1.0 — 2026-11-30
+STATS funciona sin BXC Agency Core.
+
+### Añadido
+- **Modo independiente**: sin el Core (o con uno anterior a 1.3.0) STATS funciona como plugin autónomo con su propio panel en `/bxc-stats/stats` (misma interfaz, copia del framework Front-End del Core en `assets/app/`), menú *Estadísticas* en el escritorio, REST propia en `bxc/v1`, tareas por WP-Cron, capacidades para administradores, avisos por correo (caídas de tráfico, envíos fallidos) y vista *Actividad* (auditoría, avisos y errores).
+- Capa `Host`: único punto de contacto con el entorno; delega en el Core cuando está activo.
+- `Lib\RecordStore` y `Lib\RecordsRest`: registros (eventos, embudos, envíos) con el mismo almacenamiento y las mismas rutas que el RecordType del Core.
+- `Lib\Crypto` (mismo formato y clave que el Core), `Lib\RateLimiter`, `Lib\Http`.
+- Cambio de modo automático al activar o retirar el Core: reprograma las tareas en el nuevo sistema y conserva todos los datos.
+- `meta.core` y `meta.cron` en `GET /stats/meta`; la interfaz oculta cliente, campaña, PDF y REPORTS sin la suite.
+- Pruebas: bloque «Modo de funcionamiento» (RecordStore, cifrado compatible con el Core, hooks, actividad, WP-Cron, reescritura, permisos).
+
+### Cambiado
+- Se retira la cabecera `Requires Plugins: bxc-agency-core`.
+- Hooks `bxc_event_*` idénticos en ambos modos.
+
+### Corregido
+- Al cambiar de modo, la cancelación de tareas de Action Scheduler se difiere hasta que su almacén esté inicializado (evitaba avisos de PHP).
+- La lista de campos de teléfono por defecto incluía `teléfono`, que se normaliza a `telefono` (duplicado): el primer guardado de ajustes la registraba como cambio.
+- Prueba de limpieza: comprueba que no se borra detalle sin consolidar y que sí se borra tras consolidar.
+- README: el cifrado de leads es libsodium (XSalsa20-Poly1305), no AES-256-GCM.
+
 ## 2.0.0 — 2026-11-29
 Reescritura completa de BXC-Stats 1.x como módulo de BXC Agency Suite.
 

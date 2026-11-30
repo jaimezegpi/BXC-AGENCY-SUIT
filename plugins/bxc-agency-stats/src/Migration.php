@@ -1,7 +1,7 @@
 <?php
 namespace BXC\Stats;
 
-use BXC\Core\Security\Crypto;
+use BXC\Stats\Lib\Crypto;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -54,8 +54,8 @@ final class Migration {
 			return new \WP_Error( 'bxc_busy', 'La importación ya está en curso.', array( 'status' => 409 ) );
 		}
 		update_option( self::OPTION, array( 'status' => 'running', 'last_id' => (int) ( $st['last_id'] ?? 0 ), 'imported' => (int) ( $st['imported'] ?? 0 ), 'leads' => (int) ( $st['leads'] ?? 0 ), 'with_leads' => $with_leads, 'started_at' => gmdate( 'c' ) ), false );
-		bxc_core_service( 'scheduler' )->enqueue( 'stats.migrate' );
-		bxc_core_service( 'audit' )->log( Module::ID, 'migration_started', 'Importación desde BXC-Stats 1.x' . ( $with_leads ? ' (con leads)' : '' ) );
+		Host::enqueue( 'stats.migrate' );
+		Host::audit( Module::ID, 'migration_started', 'Importación desde BXC-Stats 1.x' . ( $with_leads ? ' (con leads)' : '' ) );
 		return self::status();
 	}
 
@@ -80,11 +80,11 @@ final class Migration {
 			$st['finished_at'] = gmdate( 'c' );
 			// Reconsolida todo el histórico importado.
 			delete_option( 'bxc_stats_rolled' );
-			bxc_core_service( 'scheduler' )->enqueue( 'stats.rollup' );
+			Host::enqueue( 'stats.rollup' );
 			Query::bust();
-			bxc_core_service( 'audit' )->log( Module::ID, 'migration_done', sprintf( 'Importación finalizada: %d registros, %d leads.', $st['imported'], $st['leads'] ) );
+			Host::audit( Module::ID, 'migration_done', sprintf( 'Importación finalizada: %d registros, %d leads.', $st['imported'], $st['leads'] ) );
 		} else {
-			bxc_core_service( 'scheduler' )->enqueue( 'stats.migrate' );
+			Host::enqueue( 'stats.migrate' );
 		}
 		update_option( self::OPTION, $st, false );
 		return count( $rows );

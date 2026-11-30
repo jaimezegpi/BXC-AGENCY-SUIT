@@ -1,7 +1,7 @@
 <?php
 namespace BXC\Stats;
 
-use BXC\Core\Security\Crypto;
+use BXC\Stats\Lib\Crypto;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -195,7 +195,7 @@ final class Ingest {
 		}
 		if ( $conv ) {
 			$row = '' !== $sess ? self::session_row( $sess ) : null;
-			bxc_core_service( 'events' )->emit(
+			Host::emit(
 				'stats.conversion',
 				array(
 					'key'          => $def['key'],

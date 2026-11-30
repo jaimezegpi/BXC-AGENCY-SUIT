@@ -29,4 +29,6 @@ Integraciones activas: `url.updated` → QR vinculados se regeneran y avisan al 
 ## Eventos documentados
 `client.created`, `client.updated`, `client.archived`, `client.deleted`, `relation.created`, `relation.deleted`, `media.created`, `media.deleted`, `notification.created`, `campaign.created`, `campaign.finished`, `emailing.created`, `qr.created`, `url.created`, `qrcard.created`, `monitor.down`, `monitor.recovered`, `report.created`, `report.generated`, `task.created`, `task.completed`, `asset.created`.
 
+STATS (2.0.0) emite `stats.conversion` (`key, name, value, channel, utm_source, utm_campaign, path`), `stats.lead.created` (`id, form, source, channel, utm_campaign`; sin datos personales), `stats.lead.updated`, `stats.report.sent` / `stats.report.failed` (`id, delivery_id, status, recipients, trigger`) y `stats.anomaly` (`day, sessions, baseline, delta`). Acción `bxc_stats_track( $clave, $opciones )` para registrar eventos desde PHP.
+
 Los eventos de módulos se emiten cuando esos módulos existan; los del Core (`client.*`, `relation.*`, `media.*`, `notification.created`) ya se emiten.

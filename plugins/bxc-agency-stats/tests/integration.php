@@ -297,7 +297,7 @@ try {
 	$meta = rest( 'GET', '/stats/meta' )->get_data();
 	t( 'meta.core refleja el modo', Host::core() === $meta['core'] );
 	t( 'Sin Core no se ofrecen PDF, campañas ni REPORTS', Host::core() || ( false === $meta['pdf'] && false === $meta['campaigns'] && array() === $meta['reports'] ) );
-	t( 'URL del panel', str_contains( Host::url( 'stats' ), '/stats' ) );
+	t( 'URL del panel', Host::core() ? str_contains( Host::url( 'stats' ), '/stats' ) : str_contains( Host::url( 'stats' ), 'admin.php?page=bxc-stats' ) );
 	$enc = \BXC\Stats\Lib\Crypto::encrypt( 'secreto-ñ' );
 	t( 'Cifrado propio: ida y vuelta', 'secreto-ñ' === \BXC\Stats\Lib\Crypto::decrypt( $enc ) );
 	if ( class_exists( '\BXC\Core\Security\Crypto' ) ) {
@@ -337,7 +337,15 @@ try {
 		delete_transient( 'bxc_stats_cron_ok' );
 		\BXC\Stats\Jobs::ensure_cron();
 		t( 'Tareas recurrentes en WP-Cron', false !== wp_next_scheduled( \BXC\Stats\Jobs::HOOK, array( array( 'job' => 'stats.dispatch', 'args' => array() ) ) ) );
-		t( 'Regla de reescritura del panel', isset( get_option( 'rewrite_rules' )[ '^' . preg_quote( \BXC\Stats\App::slug(), '#' ) . '/?$' ] ) );
+		t( 'Panel dentro del escritorio (admin.php?page=bxc-stats)', str_contains( Host::url( 'stats/settings' ), 'wp-admin/admin.php?page=bxc-stats&r=stats/settings' ) && str_ends_with( Host::url( 'stats' ), 'admin.php?page=bxc-stats' ) );
+		t( 'Sin reglas de reescritura propias', ! array_filter( array_keys( (array) get_option( 'rewrite_rules' ) ), static fn( $k ) => str_contains( (string) $k, 'bxc\-stats' ) ) );
+		$css = \BXC\Stats\App::css();
+		$out = array();
+		preg_match_all( '/(?:^|})\s*([^@{}][^{}]*)\{/', preg_replace( '/@(media|supports)[^{]*\{/', '}', $css ), $out );
+		$sel = (string) preg_replace( '/\([^()]*\)/', '()', implode( ',', $out[1] ) ); // Sin las comas internas de :is(…).
+		$bad = array_filter( array_map( 'trim', explode( ',', $sel ) ), static fn( $s ) => '' !== $s && ! str_starts_with( $s, '#bxc-stats-root' ) && ! preg_match( '/^(from|to|\d+%)$/', $s ) );
+		t( 'Estilos del panel aislados en #bxc-stats-root', strlen( $css ) > 5000 && ! $bad, implode( ' | ', array_slice( $bad, 0, 5 ) ) );
+		t( 'Sin estilos globales sobre body/html', ! preg_match( '/(^|[},])\s*(html|body|:root)\b/', $css ) );
 		wp_set_current_user( $sub );
 		t( 'Suscriptor sin acceso a la actividad', in_array( rest( 'GET', '/stats/activity' )->get_status(), array( 401, 403 ), true ) );
 		wp_set_current_user( $admin->ID );

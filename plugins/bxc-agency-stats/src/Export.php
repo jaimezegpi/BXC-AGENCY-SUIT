@@ -58,6 +58,9 @@ final class Export {
 		if ( ! self::xlsx_available() ) {
 			return new \WP_Error( 'bxc_xlsx_unavailable', 'El servidor no tiene ZipArchive: use CSV.', array( 'status' => 500 ) );
 		}
+		if ( ! function_exists( 'wp_tempnam' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php'; // No se carga en REST ni en WP-Cron.
+		}
 		$tmp = wp_tempnam( 'bxc-stats-xlsx' );
 		$zip = new \ZipArchive();
 		if ( true !== $zip->open( $tmp, \ZipArchive::OVERWRITE | \ZipArchive::CREATE ) ) {

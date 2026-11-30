@@ -4,33 +4,36 @@ namespace BXC\Stats;
 use BXC\Stats\Lib\Http;
 use BXC\Stats\Lib\Icons;
 use BXC\Stats\Lib\RecordsRest;
+use BXC\Stats\Lib\ScopedCss;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Modo independiente (sin BXC Agency Core): panel propio en /{slug}/stats con la misma interfaz que en la suite
- * (copia del framework Front-End del Core en assets/app), rutas REST mínimas que ese framework espera,
- * menú en el escritorio y capacidades para administradores.
+ * Modo independiente (sin BXC Agency Core): el panel es una página normal del escritorio de WordPress
+ * (Escritorio → Estadísticas), con el menú y la barra de WordPress intactos. La interfaz es la misma que en la suite
+ * (copia del framework Front-End del Core en assets/app, en modo «incrustado») y sus estilos quedan aislados dentro
+ * de #bxc-stats-root, de modo que no alteran el diseño del escritorio. Rutas internas: admin.php?page=bxc-stats&r=…
  */
 final class App {
-	public const QV = 'bxc_stats_app';
+	public const PAGE = 'bxc-stats';
+	public const ROOT = 'bxc-stats-root';
 
-	public static function slug(): string {
-		$s = sanitize_title( (string) apply_filters( 'bxc_stats_app_slug', 'bxc-stats' ) );
-		return '' !== $s ? $s : 'bxc-stats';
-	}
+	private static string $hook = '';
 
 	public static function url( string $route = 'stats' ): string {
-		return home_url( '/' . self::slug() . '/' . ltrim( $route, '/' ) );
+		$route = trim( $route, '/' );
+		$url   = admin_url( 'admin.php?page=' . self::PAGE );
+		if ( '' === $route || 'stats' === $route ) {
+			return $url;
+		}
+		[ $path, $query ] = array_pad( explode( '?', $route, 2 ), 2, '' );
+		return $url . '&r=' . str_replace( '%2F', '/', rawurlencode( $path ) ) .( '' !== $query ? '&' . $query : '' );
 	}
 
 	public static function boot(): void {
-		add_action( 'init', array( self::class, 'rewrite' ), 10 );
-		add_action( 'init', array( self::class, 'maybe_flush' ), 99 );
-		add_filter( 'query_vars', static fn( $v ) => array_merge( $v, array( self::QV, 'bxc_stats_route' ) ) );
-		add_action( 'template_redirect', array( self::class, 'dispatch' ), 0 );
 		add_action( 'rest_api_init', array( self::class, 'rest' ) );
 		add_action( 'admin_menu', array( self::class, 'menu' ) );
+		add_action( 'admin_enqueue_scripts', array( self::class, 'assets' ) );
 		add_action( 'admin_notices', array( self::class, 'notices' ) );
 		Http::boot();
 		self::grant_caps();
@@ -52,12 +55,7 @@ final class App {
 		update_option( 'bxc_stats_granted_caps', array_values( array_unique( array_merge( $granted, $new ) ) ), false );
 	}
 
-	public static function rewrite(): void {
-		$b = preg_quote( self::slug(), '#' );
-		add_rewrite_rule( '^' . $b . '/?$', 'index.php?' . self::QV . '=1&bxc_stats_route=', 'top' );
-		add_rewrite_rule( '^' . $b . '/(.+?)/?$', 'index.php?' . self::QV . '=1&bxc_stats_route=$matches[1]', 'top' );
-	}
-
+	/** Regenera las reglas de reescritura una vez (2.1.0 tenía un panel en /bxc-stats/; su regla se retira). */
 	public static function maybe_flush(): void {
 		if ( get_option( 'bxc_stats_flush_rewrite' ) ) {
 			delete_option( 'bxc_stats_flush_rewrite' );
@@ -65,76 +63,101 @@ final class App {
 		}
 	}
 
-	public static function dispatch(): void {
-		if ( ! get_query_var( self::QV ) ) {
+	/* ------------------------------------------------------------------ Página del escritorio */
+
+	public static function menu(): void {
+		self::$hook = (string) add_menu_page( 'Estadísticas', 'Estadísticas', 'bxc_stats_view', self::PAGE, array( self::class, 'page' ), 'dashicons-chart-area', 3 );
+	}
+
+	public static function assets( string $hook ): void {
+		if ( '' === self::$hook || $hook !== self::$hook ) {
 			return;
 		}
-		if ( ! is_user_logged_in() ) {
-			auth_redirect();
-			exit;
-		}
-		nocache_headers();
-		header( 'X-Frame-Options: SAMEORIGIN' );
-		header( 'X-Content-Type-Options: nosniff' );
-		header( 'Referrer-Policy: strict-origin-when-cross-origin' );
-		header( 'X-Robots-Tag: noindex, nofollow' );
-		if ( ! current_user_can( 'bxc_stats_view' ) ) {
-			status_header( 403 );
-			printf( '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Sin acceso</title><p style="font-family:system-ui;padding:40px">%s</p>', esc_html( 'No tiene permisos para ver las estadísticas.' ) );
-			exit;
-		}
-		status_header( 200 );
-		self::render( trim( (string) get_query_var( 'bxc_stats_route' ), '/' ) );
-		exit;
-	}
-
-	private static function render( string $route ): void {
 		$v = BXC_STATS_VERSION;
-		wp_register_style( 'bxc-design-system', BXC_STATS_URL . 'assets/app/design-system.css', array(), $v );
-		wp_register_style( 'bxc-app', BXC_STATS_URL . 'assets/app/app.css', array( 'bxc-design-system' ), $v );
-		wp_register_style( 'bxc-mod-stats', BXC_STATS_URL . 'assets/stats.css', array( 'bxc-design-system' ), $v );
-		wp_register_script( 'bxc-core', BXC_STATS_URL . 'assets/app/bxc-core.js', array(), $v, true );
-		wp_register_script( 'bxc-mod-stats', BXC_STATS_URL . 'assets/stats.js', array( 'bxc-core' ), $v, true );
-		// La raíz del panel abre el resumen.
-		wp_add_inline_script( 'bxc-mod-stats', "window.BXC&&BXC.registerView('',{title:'Estadísticas',render:function(){BXC.navigate('stats'+location.search,{replace:true});}});" );
-		$boot   = self::boot_data( $route );
-		$theme  = $boot['user']['theme'];
-		$title  = esc_html( 'Estadísticas · ' . $boot['brand'] );
-		$styles = array( 'bxc-design-system', 'bxc-app', 'bxc-mod-stats' );
-		$scripts = array( 'bxc-core', 'bxc-mod-stats' );
-		include BXC_STATS_DIR . 'templates/app.php';
+		wp_register_style( 'bxc-stats-admin', false, array(), $v );
+		wp_enqueue_style( 'bxc-stats-admin' );
+		wp_add_inline_style( 'bxc-stats-admin', self::css() );
+		wp_enqueue_script( 'bxc-core', BXC_STATS_URL . 'assets/app/bxc-core.js', array(), $v, true );
+		wp_enqueue_script( 'bxc-mod-stats', BXC_STATS_URL . 'assets/stats.js', array( 'bxc-core' ), $v, true );
 	}
 
-	/** @return array<string,mixed> Misma forma que los datos de arranque del Shell del Core. */
-	private static function boot_data( string $route ): array {
+	/** Estilos del panel aislados en #bxc-stats-root (cacheados por versión y fecha de los archivos). */
+	public static function css(): string {
+		$files = array( 'assets/app/design-system.css', 'assets/app/app.css', 'assets/stats.css' );
+		$sig   = BXC_STATS_VERSION;
+		foreach ( $files as $f ) {
+			$sig .= '|' . (int) @filemtime( BXC_STATS_DIR . $f ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		}
+		$key    = 'bxc_stats_admin_css';
+		$cached = get_transient( $key );
+		if ( is_array( $cached ) && ( $cached['sig'] ?? '' ) === md5( $sig ) ) {
+			return (string) $cached['css'];
+		}
+		$r   = '#' . self::ROOT;
+		$css = self::resets( $r );
+		foreach ( $files as $f ) {
+			$css .= ScopedCss::scope( (string) file_get_contents( BXC_STATS_DIR . $f ), $r ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		}
+		$css .= self::layout( $r );
+		set_transient( $key, array( 'sig' => md5( $sig ), 'css' => $css ), WEEK_IN_SECONDS );
+		return $css;
+	}
+
+	/** Neutraliza estilos globales de wp-admin sobre campos y textos dentro del panel (el sistema de diseño los redefine). */
+	private static function resets( string $r ): string {
+		return "{$r} :is(input,select,textarea,button){min-height:0;line-height:normal;box-shadow:none;margin:0;max-width:none;font-family:inherit;font-size:inherit}"
+			. "{$r} select{background-image:none;-webkit-appearance:auto;appearance:auto;padding-right:8px}"
+			. "{$r} :is(h1,h2,h3,h4){padding:0;color:inherit}"
+			. "{$r} p{font-size:inherit;line-height:inherit}"
+			. "{$r} code{background:none;padding:0;margin:0;font-size:inherit}";
+	}
+
+	/** Ajustes de maquetación para convivir con el escritorio (sin barra lateral propia, capas por encima de la barra de WP). */
+	private static function layout( string $r ): string {
+		return "{$r}{background:transparent;min-height:0;margin:12px 0 0;--bxc-z-overlay:100040;--bxc-z-modal:100050;--bxc-z-toast:100060;--bxc-z-tooltip:100070}"
+			. "{$r} .bxc-app{display:block;min-height:0}"
+			. "{$r} .bxc-main{padding:0 0 32px;max-width:none;margin:0}"
+			. "{$r} .bxc-boot{padding:48px 0;display:flex;justify-content:center}"
+			. "{$r} .bxc-toasts{bottom:24px;right:24px}"
+			. "@media (max-width:782px){{$r}{margin-top:8px}{$r} .bxc-main{padding:0 0 24px}}";
+	}
+
+	public static function page(): void {
+		if ( ! current_user_can( 'bxc_stats_view' ) ) {
+			wp_die( esc_html( 'No tiene permisos para ver las estadísticas.' ), 403 );
+		}
+		$boot = self::boot_data();
+		echo '<div class="wrap bxc-stats-wrap"><hr class="wp-header-end">';
+		printf( '<div id="%s"><div id="bxc-app" class="bxc-app" aria-busy="true"><div class="bxc-boot"><div class="bxc-spinner" role="status" aria-label="Cargando"></div></div></div></div>', esc_attr( self::ROOT ) );
+		echo '<script id="bxc-boot" type="application/json">' . wp_json_encode( $boot, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput -- JSON codificado con escapes HEX.
+		echo '<noscript><p>Las estadísticas necesitan JavaScript.</p></noscript></div>';
+	}
+
+	/** @return array<string,mixed> Misma forma que los datos de arranque del Shell del Core, en modo incrustado. */
+	private static function boot_data(): array {
 		$user = wp_get_current_user();
-		$caps = array_values( array_filter( array_keys( Module::CAPS ), static fn( $c ) => $user->has_cap( $c ) ) );
-		$nav  = array(
-			array(
-				'id'    => 'stats',
-				'label' => 'Analítica',
-				'items' => array( array( 'route' => 'stats', 'label' => 'Estadísticas', 'icon' => 'activity', 'module' => Module::ID ) ),
-			),
-		);
 		return array(
 			'version'  => BXC_STATS_VERSION,
 			'footer'   => 'BXC STATS v' . BXC_STATS_VERSION,
-			'dashboard' => false, // Sin el dashboard de la suite: la raíz abre el resumen de estadísticas.
+			'embed'    => true,
+			'routing'  => 'query',
+			'pageUrl'  => admin_url( 'admin.php?page=' . self::PAGE ),
+			'home'     => 'stats',
 			'brand'    => Host::brand(),
-			'base'     => '/' . trim( (string) wp_parse_url( home_url( '/' . self::slug() ), PHP_URL_PATH ), '/' ),
-			'route'    => $route,
+			'base'     => '',
+			'route'    => '',
 			'rest'     => esc_url_raw( rest_url( RecordsRest::NS . '/' ) ),
 			'restRoot' => esc_url_raw( rest_url() ),
 			'nonce'    => wp_create_nonce( 'wp_rest' ),
-			'logout'   => wp_logout_url( self::url() ),
-			'adminUrl' => current_user_can( 'edit_posts' ) ? admin_url() : '',
+			'logout'   => wp_logout_url(),
+			'adminUrl' => admin_url(),
 			'perPage'  => 25,
 			'user'     => array(
 				'id'     => $user->ID,
 				'name'   => $user->display_name,
-				'avatar' => get_avatar_url( $user->ID, array( 'size' => 64 ) ),
-				'theme'  => get_user_meta( $user->ID, 'bxc_theme', true ) ?: 'system',
-				'caps'   => $caps,
+				'avatar' => '',
+				'theme'  => 'light',
+				'caps'   => array_values( array_filter( array_keys( Module::CAPS ), static fn( $c ) => $user->has_cap( $c ) ) ),
 			),
 			'modules'  => array(
 				array(
@@ -148,7 +171,7 @@ final class App {
 					'status'       => 'active',
 				),
 			),
-			'nav'      => $nav,
+			'nav'      => array(),
 			'icons'    => Icons::all(),
 			'unread'   => 0,
 		);
@@ -159,7 +182,6 @@ final class App {
 	public static function rest(): void {
 		$ns     = RecordsRest::NS;
 		$logged = static fn() => is_user_logged_in() && current_user_can( 'bxc_stats_view' ) ? true : new \WP_Error( 'bxc_forbidden', 'No tiene permisos para esta operación.', array( 'status' => 403 ) );
-		// Campana de avisos: avisos del registro de actividad (sin estado leído/no leído).
 		register_rest_route(
 			$ns,
 			'/notifications',
@@ -190,7 +212,6 @@ final class App {
 				},
 			)
 		);
-		// Sin la suite no hay clientes ni equipo.
 		foreach ( array( '/clients/lookup', '/team' ) as $path ) {
 			register_rest_route( $ns, $path, array( 'methods' => 'GET', 'permission_callback' => $logged, 'callback' => static fn() => new \WP_REST_Response( array() ) ) );
 		}
@@ -210,30 +231,9 @@ final class App {
 		);
 	}
 
-	/* ------------------------------------------------------------------ Escritorio */
-
-	public static function menu(): void {
-		add_menu_page( 'Estadísticas', 'Estadísticas', 'bxc_stats_view', 'bxc-stats', array( self::class, 'menu_page' ), 'dashicons-chart-area', 3 );
-	}
-
-	/** La entrada de menú abre el panel (pantalla completa, fuera del escritorio). */
-	public static function menu_page(): void {
-		$url = self::url();
-		printf(
-			'<div class="wrap"><h1>Estadísticas</h1><p>%s</p><p><a class="button button-primary button-hero" href="%s">%s</a></p><script>location.href=%s;</script></div>',
-			esc_html( 'El panel de estadísticas se abre en su propia pantalla.' ),
-			esc_url( $url ),
-			esc_html( 'Abrir estadísticas' ),
-			wp_json_encode( $url )
-		);
-	}
-
 	public static function notices(): void {
 		if ( ! current_user_can( 'activate_plugins' ) ) {
 			return;
-		}
-		if ( '' === (string) get_option( 'permalink_structure' ) ) {
-			printf( '<div class="notice notice-warning"><p><strong>BXC STATS:</strong> %s <a href="%s">%s</a></p></div>', esc_html( 'el panel necesita enlaces permanentes distintos de «Simple». La medición funciona igualmente.' ), esc_url( admin_url( 'options-permalink.php' ) ), esc_html( 'Ajustes → Enlaces permanentes' ) );
 		}
 		$cv = Host::core_version();
 		if ( '' !== $cv && version_compare( $cv, BXC_STATS_REQUIRES_CORE, '<' ) ) {

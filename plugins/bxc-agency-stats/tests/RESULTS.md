@@ -1,9 +1,9 @@
-# Resultados de pruebas — BXC Agency STATS 2.1.0
+# Resultados de pruebas — BXC Agency STATS 2.1.1
 
 **Estado: ejecutadas, 0 fallos.** Fecha: 2026-11-30.
 
 ## Entorno
-WordPress 7.1.5 de pruebas aislado (base de datos propia), PHP 8.2.12 CLI (con sodium, GD y ZipArchive), MariaDB 10.4.32. Plugins de la suite desde este repositorio.
+WordPress 7.1.5 de pruebas aislado (base de datos propia), PHP 8.2.12 CLI (con sodium, GD y ZipArchive; en la ejecución de 2.1.0 ZipArchive no estaba cargado y la exportación XLSX quedó sin probar), MariaDB 10.4.32. Plugins de la suite desde este repositorio.
 
 ```
 wp plugin activate bxc-agency-stats            # modo independiente
@@ -16,18 +16,19 @@ wp eval-file wp-content/plugins/bxc-agency-stats/tests/integration.php
 ## Resultados
 | Escenario | Resultado |
 |---|---|
-| STATS solo (modo independiente, instalación limpia) | **115/115** |
-| STATS + Core 1.3.0 + CAMPAIGNS + REPORTS (modo suite) | **110/110** |
-| Vuelta a modo independiente tras retirar el Core | **115/115** |
+| STATS solo (modo independiente) | **119/119** |
+| STATS + Core 1.3.0 + CAMPAIGNS + REPORTS (modo suite) | **111/111** |
+| Vuelta a modo independiente tras retirar el Core | **119/119** |
 | `bxc-agency-core/tests/integration.php` con STATS activo | 146/146 |
 | `bxc-agency-core/tests/cross-modules.php` (Core, CAMPAIGNS, REPORTS, STATS) | 12/12 |
 | `php -l` de todos los archivos PHP · `node --check` de los JS | sin errores |
 
-La diferencia de recuento entre modos se debe a comprobaciones propias de cada modo (fuentes de REPORTS y cifrado cruzado con el Core en modo suite; permisos, hooks sin Core, actividad, WP-Cron y reescritura en modo independiente).
+La diferencia de recuento entre modos se debe a comprobaciones propias de cada modo (fuentes de REPORTS y cifrado cruzado con el Core en modo suite; permisos, hooks sin Core, actividad, WP-Cron, página del escritorio y aislamiento de estilos en modo independiente).
 
 ## Comprobaciones adicionales (manuales, en el mismo sitio)
 - **Cambio de modo**: un evento creado sin el Core se lee con el RecordType del Core y viceversa; un dato cifrado sin el Core se descifra con él; las 4 tareas recurrentes pasan de WP-Cron (`bxc_stats_job`) a Action Scheduler y de vuelta, sin avisos de PHP.
-- **Panel independiente** en el navegador (`/bxc-stats/stats`, servidor PHP embebido) con 600 sesiones de demostración en 30 días: resumen con indicadores y tablas, Ajustes (sin selector de cliente; tarjeta «Funcionamiento»), guardado de ajustes y su registro en *Actividad*; sin errores en la consola ni en el log de PHP. Menú *Estadísticas* y widget en el escritorio.
+- **Panel independiente dentro del escritorio** (`wp-admin/admin.php?page=bxc-stats`, servidor PHP embebido, datos de demostración): menú lateral y barra de WordPress intactos (tipografía, fondo y colores del escritorio sin cambios; `<html>` sin atributos del panel), pestañas que conservan período y segmento en la URL, recarga directa de rutas internas, modal de segmentación por encima de la barra de WordPress, formularios de Ajustes con el estilo del panel, guardado y registro en *Actividad*; sin peticiones fallidas ni errores de PHP. Widget en el escritorio.
+- **Exportación a Excel** corregida en 2.1.1 (`wp_tempnam()` no existe fuera de wp-admin): cubierta por «XLSX válido» y «Correo HTML con adjuntos».
 - **Desinstalación** con `bxc_stats_delete_data`: 0 tablas, 0 opciones, 0 CPT, 0 tareas de WP-Cron y capacidades retiradas.
 
 ## Cobertura de `tests/integration.php`

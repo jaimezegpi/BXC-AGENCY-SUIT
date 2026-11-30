@@ -1,4 +1,4 @@
-# BXC Agency STATS 2.1.0
+# BXC Agency STATS 2.1.1
 
 Métricas completas del sitio donde se instala, sin depender de terceros: tráfico, adquisición, campañas UTM, comportamiento, audiencia, **eventos configurables por el usuario**, conversiones, embudos, leads atribuidos, informes descargables y **envíos programados por correo**.
 
@@ -6,12 +6,12 @@ Métricas completas del sitio donde se instala, sin depender de terceros: tráfi
 
 Sucesor de **BXC-Stats 1.x** (`github.com/jaimezegpi/bxc_stats`), reescrito por completo (ver «Migración desde 1.x»).
 
-Requiere WordPress 6.4+, PHP 8.1+ (con sodium, incluido por defecto) y enlaces permanentes distintos de «Simple» para el panel. Opcionales: BXC Agency Core 1.3.0+ (suite), REPORTS (PDF e informes de cliente), CAMPAIGNS (alcance por campaña), un plugin de formularios o WooCommerce (leads/compras).
+Requiere WordPress 6.4+, PHP 8.1+ (con sodium, incluido por defecto) . Opcionales: BXC Agency Core 1.3.0+ (suite), REPORTS (PDF e informes de cliente), CAMPAIGNS (alcance por campaña), un plugin de formularios o WooCommerce (leads/compras).
 
 ## Modos de funcionamiento
 | | Independiente (sin Core) | Con BXC Agency Core 1.3.0+ |
 |---|---|---|
-| Panel | `/bxc-stats/stats` (pantalla completa, misma interfaz que la suite; menú *Estadísticas* en el escritorio). Slug con el filtro `bxc_stats_app_slug` | `/bxc-agency/stats`, dentro de la suite |
+| Panel | Escritorio → *Estadísticas* (`wp-admin/admin.php?page=bxc-stats`): página normal del escritorio, con el menú y la barra de WordPress intactos; misma interfaz que la suite, con estilos aislados que no alteran el diseño del escritorio | `/bxc-agency/stats`, dentro de la suite |
 | Medición, eventos, embudos, leads, informes CSV/Excel, envíos por correo | Sí | Sí |
 | Permisos | Las 5 capacidades `bxc_stats_*` se conceden a administradores al activar; para otros roles, con cualquier editor de roles | Configuración → Permisos de la suite |
 | Tareas (consolidación, envíos, limpieza, alertas) | WP-Cron (hook `bxc_stats_job`); recomendable cron real del sistema | Scheduler del Core (Action Scheduler, reintentos) |
@@ -23,7 +23,7 @@ Requiere WordPress 6.4+, PHP 8.1+ (con sodium, incluido por defecto) y enlaces p
 Ambos modos usan las mismas tablas, CPT, metadatos y el mismo cifrado (clave derivada de las salts de `wp-config.php`, o `BXC_SECRET_KEY`): al activar o retirar el Core, STATS detecta el cambio en la siguiente carga, mueve sus tareas al nuevo sistema y conserva eventos, embudos, envíos, leads y estadísticas. Si hay un Core anterior a 1.3.0, STATS funciona en modo independiente y lo avisa en el escritorio.
 
 ## Instalación y actualización
-1. Plugins → Añadir nuevo → Subir plugin → `bxc-agency-stats-2.1.0.zip` → Activar. No requiere ningún otro plugin.
+1. Plugins → Añadir nuevo → Subir plugin → `bxc-agency-stats-2.1.1.zip` → Activar. No requiere ningún otro plugin.
 2. La activación crea las tablas `{prefijo}bxc_stats_hits|sessions|daily|leads|deliveries` (migración versionada `bxc_stats_db_version`), la sal propia del sitio y concede los permisos a los administradores.
 3. Abra *Estadísticas* en el menú del escritorio (sin el Core) o en la suite (con el Core).
 4. **Si BXC-Stats 1.x está activo, desactívelo** (aparece un aviso). Sus datos se importan desde *Estadísticas → Ajustes*.
@@ -94,6 +94,7 @@ Vista previa, envío de prueba, «enviar ahora», historial de entregas, omitir 
 ## Arquitectura (para desarrolladores)
 - `Host` es el único punto de contacto con el entorno: detecta el Core en `plugins_loaded` y delega en sus servicios o en las piezas propias (`App`, `Jobs`, `Activity`, `Lib\RecordStore`, `Lib\RecordsRest`, `Lib\Http`, `Lib\Crypto`, `Lib\RateLimiter`). Ninguna otra clase llama al Core directamente salvo `ReportsSource` (solo se registra con la suite).
 - `assets/app/` contiene una copia del framework Front-End del Core 1.3.0 (`bxc-core.js`, `design-system.css`, `app.css`) y `Lib\Icons` su iconografía; `assets/stats.js` es el mismo en ambos modos (consulta `meta.core`).
+- Sin el Core, el framework corre en modo incrustado (`BOOT.embed`): sin barra lateral ni superior propias, rutas en `admin.php?page=bxc-stats&r=…`, modales y avisos dentro de `#bxc-stats-root` y sin tocar `<html>` ni `<body>`. `Lib\ScopedCss` reescribe las hojas de estilo bajo `#bxc-stats-root` (más especificidad que los estilos globales de wp-admin) y se cargan solo en esa página.
 - Opciones de modo: `bxc_stats_mode` (`core`/`standalone`), `bxc_stats_granted_caps`, `bxc_stats_activity`, `bxc_stats_flush_rewrite`.
 
 ## Rendimiento
@@ -125,7 +126,7 @@ Qué cambia respecto a 1.x: sin `session_start()` ni `date_default_timezone_set(
 
 ## Seguridad y privacidad
 - REST con sesión, nonce, capacidad y rate limiting (del Core o propio, 300/min por usuario, filtro `bxc_stats_rest_rate_limit`); exportaciones y envíos manuales con límite propio.
-- El panel independiente exige sesión iniciada y `bxc_stats_view`, envía `X-Frame-Options`, `nosniff` y `noindex`.
+- El panel independiente es una página del escritorio (sesión, capacidad `bxc_stats_view` y protecciones de wp-admin).
 - Sin datos personales en hits ni sesiones; propiedades de eventos sin claves sensibles (correo, teléfono, nombre, contraseñas…).
 - CSV/XLSX protegidos contra inyección de fórmulas; HTML del informe escapado; vista previa en `iframe` con `sandbox`.
 - Los envíos programados con informe de REPORTS se generan con los permisos del autor de la programación.
@@ -137,7 +138,6 @@ Qué cambia respecto a 1.x: sin `session_start()` ni `date_default_timezone_set(
 - Para períodos anteriores a la retención de detalle no hay filtros, embudos, mapa de calor ni registros (solo agregados).
 - La entrega de correo depende de `wp_mail()`: use SMTP. La puntualidad depende de las tareas: sin el Core, WP-Cron (se ejecuta con las visitas; en sitios con poco tráfico configure un cron real que llame a `wp-cron.php`); con el Core, Action Scheduler (o `wp action-scheduler run`).
 - Sin el Core no hay PDF, clientes, campañas de la suite ni fuentes de REPORTS; los avisos por correo del modo independiente se limitan a caídas de tráfico y envíos fallidos (los leads quedan en *Actividad*).
-- El panel independiente necesita enlaces permanentes distintos de «Simple»; la medición funciona igual sin ellos.
 - Las integraciones con plugins de formularios usan sus hooks documentados; conviene una prueba manual con cada plugin real antes de producción.
 
 ## Pruebas

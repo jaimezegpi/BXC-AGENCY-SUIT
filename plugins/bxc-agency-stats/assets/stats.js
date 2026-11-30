@@ -51,8 +51,8 @@
 	];
 	function subnav( route ) {
 		return h( 'nav', { class: 'bxc-st-tabs', 'aria-label': 'Secciones de estadísticas' }, TABS.filter( ( t ) => ( ! t[ 3 ] || ( META && META.caps[ t[ 3 ] ] ) ) && ( t[ 4 ] !== 'standalone' || ( META && ! META.core ) ) ).map( ( [ r, l, ic ] ) => {
-			const qs = location.search;
-			return h( 'a', { class: 'bxc-st-tab', href: B.routeHref( r ) + qs, 'data-route': r + qs, 'aria-current': r === route ? 'page' : null }, icon( ic, 15 ), l );
+			const qs = B.qs ? B.qs() : location.search; // Sin los parámetros de enrutado del escritorio (page, r).
+			return h( 'a', { class: 'bxc-st-tab', href: B.routeHref( r + qs ), 'data-route': r + qs, 'aria-current': r === route ? 'page' : null }, icon( ic, 15 ), l );
 		} ) );
 	}
 
@@ -435,7 +435,7 @@
 		head( ctx, 'stats/funnels', 'Embudos de conversión', 'Pasos que recorren las sesiones hasta convertir, con abandono por paso.', add ? [ add ] : null );
 		list = B.dataList( {
 			endpoint: 'stats/funnels/items',
-			onRow: ( r ) => B.navigate( 'stats/funnels/' + r.id + location.search ),
+			onRow: ( r ) => B.navigate( 'stats/funnels/' + r.id + ( B.qs ? B.qs() : location.search ) ),
 			columns: [
 				{ key: 'name', label: 'Embudo', render: ( r ) => h( 'strong', null, r.name ) },
 				{ key: 'steps', label: 'Pasos', render: ( r ) => h( 'span', { class: 'bxc-small' }, ( r.steps || [] ).map( ( s ) => s.label || s.value ).join( ' → ' ) ) },

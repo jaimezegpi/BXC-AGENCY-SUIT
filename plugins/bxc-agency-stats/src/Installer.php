@@ -34,6 +34,7 @@ final class Installer {
 		if ( get_option( 'bxc_stats_version' ) !== BXC_STATS_VERSION ) {
 			Settings::ensure_salt();
 			update_option( 'bxc_stats_version', BXC_STATS_VERSION, false );
+			update_option( 'bxc_stats_flush_rewrite', 1, false ); // Retira la regla del panel en /bxc-stats/ de 2.1.0.
 			Tracker::flush_config();
 		}
 	}

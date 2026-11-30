@@ -1,4 +1,6 @@
-/* Copia del framework Front-End de BXC Agency Core 1.3.0, usada por STATS en modo independiente (sin el Core). */
+/* Copia del framework Front-End de BXC Agency Core 1.3.0, usada por STATS en modo independiente (sin el Core).
+   Cambios respecto al original, activos solo con BOOT.embed (panel dentro del escritorio de WordPress): sin barra lateral
+   ni superior propias, rutas en ?page=…&r=…, modales y avisos dentro del contenedor, sin tocar <html> ni <body>. */
 /*!
  * BXC Agency — Core JS v1.0.0
  * Framework de interfaz compartido: API, router, componentes (modal, toast, listas paginadas,
@@ -11,6 +13,8 @@
 	const bootEl = document.getElementById( 'bxc-boot' );
 	const BOOT = bootEl ? JSON.parse( bootEl.textContent ) : {};
 	const views = [];
+	/** Contenedor de modales y avisos: dentro del panel incrustado (estilos aislados) o el body. */
+	const portal = () => ( BOOT.embed && document.getElementById( 'bxc-stats-root' ) ) || document.body;
 	const listeners = {};
 	let currentCleanup = null;
 
@@ -244,7 +248,7 @@
 	function toast( message, level = 'info', ms = 4500 ) {
 		if ( ! toastWrap ) {
 			toastWrap = h( 'div', { class: 'bxc-toasts', role: 'status', 'aria-live': 'polite' } );
-			document.body.appendChild( toastWrap );
+			portal().appendChild( toastWrap );
 		}
 		const ic = { success: 'check', warning: 'alert', critical: 'alert', info: 'info' }[ level ] || 'info';
 		const t = h( 'div', { class: 'bxc-toast bxc-toast--' + level }, icon( ic, 18 ), h( 'div', null, message ) );
@@ -286,7 +290,7 @@
 		closeBtn.addEventListener( 'click', close );
 		overlay.addEventListener( 'mousedown', ( e ) => e.target === overlay && close() );
 		document.addEventListener( 'keydown', onKey );
-		document.body.appendChild( overlay );
+		portal().appendChild( overlay );
 		const focusable = box.querySelector( 'input,select,textarea' ) || closeBtn;
 		setTimeout( () => focusable.focus(), 20 );
 		return { close, el: box };
@@ -364,7 +368,7 @@
 		} catch ( e ) {
 			const ta = h( 'textarea', { style: { position: 'fixed', opacity: 0 } } );
 			ta.value = text;
-			document.body.appendChild( ta );
+			portal().appendChild( ta );
 			ta.select();
 			document.execCommand( 'copy' );
 			ta.remove();
@@ -374,7 +378,7 @@
 	function download( filename, content, mime = 'text/plain' ) {
 		const blob = new Blob( [ content ], { type: mime } );
 		const a = h( 'a', { href: URL.createObjectURL( blob ), download: filename } );
-		document.body.appendChild( a );
+		portal().appendChild( a );
 		a.click();
 		setTimeout( () => {
 			URL.revokeObjectURL( a.href );
@@ -588,6 +592,7 @@
 		return pref === 'dark' || ( pref !== 'light' && window.matchMedia( '(prefers-color-scheme: dark)' ).matches ) ? 'dark' : 'light';
 	}
 	function applyTheme( pref ) {
+		if ( BOOT.embed ) return; // Incrustado en el escritorio: siempre claro y sin tocar <html>.
 		document.documentElement.setAttribute( 'data-theme', pref );
 		document.documentElement.setAttribute( 'data-resolved-theme', resolveTheme( pref ) );
 	}
@@ -611,7 +616,21 @@
 		}
 		return null;
 	}
+	/** Parámetros de la URL actual sin los de enrutado (page, r), con «?» delante o vacío. */
+	function qs() {
+		const p = new URLSearchParams( location.search );
+		if ( BOOT.routing === 'query' ) { p.delete( 'page' ); p.delete( 'r' ); }
+		const s = p.toString();
+		return s ? '?' + s : '';
+	}
 	function routeHref( route ) {
+		if ( BOOT.routing === 'query' ) {
+			const [ path, q = '' ] = String( route || '' ).replace( /^\/+/, '' ).split( '?' );
+			const p = new URLSearchParams( q );
+			p.delete( 'page' ); p.delete( 'r' );
+			const s = p.toString();
+			return BOOT.pageUrl + ( path ? '&r=' + encodeURIComponent( path ).replace( /%2F/g, '/' ) : '' ) + ( s ? '&' + s : '' );
+		}
 		return BOOT.base + '/' + String( route || '' ).replace( /^\//, '' );
 	}
 	function navigate( route, { replace = false } = {} ) {
@@ -621,6 +640,7 @@
 		renderRoute();
 	}
 	function currentRoute() {
+		if ( BOOT.routing === 'query' ) return ( new URLSearchParams( location.search ).get( 'r' ) || BOOT.home || '' ).replace( /^\/+|\/+$/g, '' );
 		const path = decodeURI( window.location.pathname ).replace( /\/+$/, '' );
 		return path.startsWith( BOOT.base ) ? path.slice( BOOT.base.length ).replace( /^\/+/, '' ) : '';
 	}
@@ -639,6 +659,23 @@
 		const app = document.getElementById( 'bxc-app' );
 		clear( app );
 		app.removeAttribute( 'aria-busy' );
+
+		if ( BOOT.embed ) {
+			// Dentro del escritorio de WordPress: su menú y su barra son la navegación; solo el contenido.
+			shell.title = h( 'span', { hidden: true } );
+			shell.nav = h( 'nav', { hidden: true } );
+			shell.main = h( 'main', { class: 'bxc-main', id: 'bxc-main', tabindex: '-1' } );
+			shell.app = app;
+			app.appendChild( shell.main );
+			document.addEventListener( 'click', ( e ) => {
+				const a = e.target.closest( '#bxc-stats-root a[data-route]' );
+				if ( ! a || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0 ) return;
+				e.preventDefault();
+				navigate( a.getAttribute( 'data-route' ) );
+			} );
+			window.addEventListener( 'popstate', renderRoute );
+			return;
+		}
 
 		const nav = h( 'nav', { class: 'bxc-nav', 'aria-label': 'Navegación principal' },
 			BOOT.dashboard === false ? null : h( 'a', { class: 'bxc-nav__link', href: routeHref( '' ), 'data-route': '' }, icon( 'home' ), 'Dashboard' ),
@@ -715,7 +752,7 @@
 	}
 	// Sondeo ligero de notificaciones (solo con pestaña visible).
 	setInterval( () => {
-		if ( document.visibilityState !== 'visible' ) return;
+		if ( BOOT.embed || document.visibilityState !== 'visible' ) return;
 		api( 'notifications', { query: { per_page: 1, unread: 1 }, withHeaders: true } ).then( ( r ) => setUnread( parseInt( r.headers.get( 'X-BXC-Unread' ) || '0', 10 ) ) ).catch( () => {} );
 	}, 60000 );
 
@@ -751,7 +788,7 @@
 		const def = found.view.def;
 		const setTitle = ( t ) => {
 			shell.title.textContent = t;
-			document.title = t + ' · ' + BOOT.brand;
+			document.title = BOOT.embed ? t + ' ‹ ' + BOOT.brand + ' — WordPress' : t + ' · ' + BOOT.brand;
 		};
 		setTitle( typeof def.title === 'function' ? def.title( found.params ) : ( def.title || BOOT.brand ) );
 		const ctx = { el: shell.main, params: found.params, query: Object.fromEntries( new URLSearchParams( location.search ) ), route, setTitle, onCleanup: ( fn ) => ( currentCleanup = fn ) };
@@ -1023,7 +1060,7 @@
 	window.BXC = {
 		boot: BOOT, h, append, clear, icon, debounce, fmt, api, ApiError, on, emit, toast, errorToast, modal, confirm: confirmDialog,
 		field, formData, withLoading, copy, download, restUrl, clientPicker, team, userPicker, upload, dropzone, dropdown, tabs, pagination, dataList, barsChart, lineChart, statusBadge,
-		registerView, navigate, routeHref, pageHead, setUnread, can, applyTheme,
+		registerView, navigate, routeHref, qs, pageHead, setUnread, can, applyTheme,
 		calendar, timeline, utmEditor, moduleActive, recordPicker, registerRecordAction, renderRecordActions, setAssetPicker, pickAsset, publicLinkPanel, historyList, deleteButton,
 		modules: BOOT.modules || [],
 	};

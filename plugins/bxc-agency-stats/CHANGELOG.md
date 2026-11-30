@@ -1,5 +1,14 @@
 # Changelog — BXC Agency STATS
 
+## 2.1.1 — 2026-11-30
+### Cambiado
+- Sin el Core, el panel es una página normal del escritorio de WordPress (Escritorio → *Estadísticas*, `admin.php?page=bxc-stats`) con el menú y la barra de WordPress intactos, en lugar de una pantalla completa en `/bxc-stats/stats`. Sus estilos quedan aislados en `#bxc-stats-root` (`Lib\ScopedCss`) y solo se cargan en esa página: no alteran el diseño del escritorio. Ya no requiere enlaces permanentes.
+- El framework copiado admite el modo incrustado (`BOOT.embed`, rutas por `?page=…&r=…`, `BXC.qs()`); `stats.js` construye las rutas con `BXC.qs()` cuando existe.
+- Se retira la regla de reescritura `/bxc-stats/` (se regeneran las reglas al actualizar).
+
+### Corregido
+- Exportación a Excel y adjuntos XLSX de los envíos programados fallaban en REST y WP-Cron (`wp_tempnam()` solo se carga en wp-admin). Presente desde 2.0.0; las pruebas anteriores no lo detectaron porque el PHP de pruebas no tenía ZipArchive.
+
 ## 2.1.0 — 2026-11-30
 STATS funciona sin BXC Agency Core.
 

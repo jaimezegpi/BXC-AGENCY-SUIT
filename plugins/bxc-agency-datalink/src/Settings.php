@@ -31,7 +31,8 @@ final class Settings {
 		return array_merge( self::defaults(), is_array( $v ) ? $v : array() );
 	}
 
-	public static function get( string $k ): mixed {
+	/** @return mixed */
+	public static function get( string $k ) {
 		return self::all()[ $k ] ?? null;
 	}
 

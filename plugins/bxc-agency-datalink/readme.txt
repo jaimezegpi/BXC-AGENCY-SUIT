@@ -1,8 +1,8 @@
 === BXC DATA-LINK ===
 Requires at least: 6.4
 Tested up to: 6.8
-Requires PHP: 8.1
-Stable tag: 1.1.0
+Requires PHP: 7.4
+Stable tag: 1.1.1
 License: GPLv2 or later
 
 Conector seguro de tráfico (sin cookies), formularios de Contact Form 7 y actividad administrativa para BXC Agency DATA-VIEWER.

@@ -3,7 +3,7 @@
 Conector para sitios de clientes: recoge tráfico (sin cookies), formularios de Contact Form 7 y actividad administrativa, y los entrega de forma segura a **BXC Agency DATA-VIEWER**.
 
 ## Requisitos
-- WordPress 6.4+ · PHP 8.1+ (OpenSSL) · MySQL 5.7+/MariaDB 10.3+
+- WordPress 6.4+ · PHP 7.4+ (OpenSSL) · MySQL 5.7+/MariaDB 10.3+
 - **HTTPS** en el sitio (obligatorio para la API).
 - Contact Form 7 (opcional, para formularios).
 - No requiere BXC Agency Core.

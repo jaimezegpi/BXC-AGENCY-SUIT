@@ -2,9 +2,9 @@
 /**
  * Plugin Name:       BXC Agency DATA-LINK
  * Description:       Plugin cliente para sitios administrados: métricas de tráfico propias y ligeras, registros de Contact Form 7 y actividad administrativa, entregados de forma firmada (HMAC) solo a un BXC DATA-VIEWER autorizado.
- * Version:           1.1.0
+ * Version:           1.1.1
  * Requires at least: 6.4
- * Requires PHP:      8.1
+ * Requires PHP:      7.4
  * Update URI:        https://github.com/jaimezegpi/bxc-agency-suit
  * Author:            BXC Agency
  * License:           GPL-2.0-or-later
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BXC_DATALINK_VERSION', '1.1.0' );
+define( 'BXC_DATALINK_VERSION', '1.1.1' );
 define( 'BXC_DATALINK_API', 'v1' );
 define( 'BXC_DATALINK_FILE', __FILE__ );
 define( 'BXC_DATALINK_DIR', plugin_dir_path( __FILE__ ) );

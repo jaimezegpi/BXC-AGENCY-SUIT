@@ -69,8 +69,10 @@ final class Auth {
 
 	/**
 	 * Verifica la petición. Devuelve el kid autenticado o WP_Error (sin detalles que ayuden a un atacante).
+	 *
+	 * @return array|\WP_Error
 	 */
-	public static function verify( \WP_REST_Request $r ): array|\WP_Error {
+	public static function verify( \WP_REST_Request $r ) {
 		$ip    = self::client_ip();
 		$route = $r->get_route();
 		$deny  = static function ( string $reason, int $status = 401, string $kid = '' ) use ( $ip, $route, $r ) {

@@ -41,7 +41,8 @@ final class Rest {
 		return Auth::signed( Reports::ping(), self::auth( $r ) );
 	}
 
-	public static function traffic( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
+	/** @return \WP_REST_Response|\WP_Error */
+	public static function traffic( \WP_REST_Request $r ) {
 		$range = Reports::range( $r->get_param( 'from' ), $r->get_param( 'to' ) );
 		return is_wp_error( $range ) ? $range : Auth::signed( Reports::traffic( ...$range ), self::auth( $r ) );
 	}
@@ -54,7 +55,8 @@ final class Rest {
 		return Auth::signed( Reports::activity( absint( $r->get_param( 'since_id' ) ), absint( $r->get_param( 'limit' ) ?: 200 ) ), self::auth( $r ) );
 	}
 
-	public static function report( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
+	/** @return \WP_REST_Response|\WP_Error */
+	public static function report( \WP_REST_Request $r ) {
 		$range = Reports::range( $r->get_param( 'from' ), $r->get_param( 'to' ) );
 		return is_wp_error( $range ) ? $range : Auth::signed( Reports::report( ...$range ), self::auth( $r ) );
 	}

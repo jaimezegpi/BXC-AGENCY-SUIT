@@ -8,7 +8,7 @@ final class Reports {
 	public const MAX_DAYS = 400;
 
 	/** @return array{0:string,1:string}|\WP_Error */
-	public static function range( ?string $from, ?string $to ): array|\WP_Error {
+	public static function range( ?string $from, ?string $to ) {
 		$to   = $to ?: current_time( 'Y-m-d' );
 		$from = $from ?: gmdate( 'Y-m-d', strtotime( $to . ' -29 days' ) );
 		foreach ( array( $from, $to ) as $d ) {

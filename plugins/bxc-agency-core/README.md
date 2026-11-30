@@ -1,4 +1,4 @@
-# BXC Agency Core 1.2.0
+# BXC Agency Core 1.3.1
 
 Plugin central de **BXC Agency Suite**. Provee los servicios compartidos que usan todas las aplicaciones (EMMS, QR, URL, QR-CARD, TIMEUP, DATA-VIEWER, ASSETS, TASKS, REPORTS, CAMPAIGNS).
 

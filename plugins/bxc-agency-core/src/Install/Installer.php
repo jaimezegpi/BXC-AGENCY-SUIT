@@ -38,6 +38,11 @@ final class Installer {
 	}
 
 	public static function maybe_upgrade(): void {
+		// 1.3.1: archivos públicos guardados con 0600 devolvían 403 (imágenes de emailings, recursos compartidos).
+		if ( '1' !== get_option( 'bxc_core_perms_repair' ) ) {
+			\BXC\Core\Media\MediaManager::repair_public_permissions();
+			update_option( 'bxc_core_perms_repair', '1', false );
+		}
 		if ( (int) get_option( self::OPTION_DB_VERSION, 0 ) < BXC_CORE_DB_VERSION ) {
 			Capabilities::install_roles();
 			self::migrate();

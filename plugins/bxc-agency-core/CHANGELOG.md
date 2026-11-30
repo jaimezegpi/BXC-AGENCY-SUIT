@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1 — 2026-11-30
+Corrección. Compatible con 1.3.0 (sin cambios de esquema).
+- **Imágenes públicas con 403 Forbidden**: los archivos subidos se movían con `rename()` desde el temporal de PHP y conservaban permisos `0600`; el servidor web no podía leerlos (`wp-content/uploads/bxc-agency-public/...`). Se veía en el editor de EMMS al elegir una imagen de Recursos y en cualquier recurso compartido. `MediaManager` aplica ahora los permisos de WordPress (los de la carpeta sin ejecución, siempre legibles) al guardar, al redimensionar, en miniaturas y al cambiar la visibilidad.
+- Reparación automática al actualizar: `MediaManager::repair_public_permissions()` corrige una vez los archivos y carpetas ya existentes en `bxc-agency-public` (opción `bxc_core_perms_repair`).
+
 ## 1.3.0 — 2026-11-29
 Base para REPORTS (Etapa 4). Compatible con 1.2.0 (sin cambios de esquema).
 - `RecordsController`: permiso opcional `publish` para crear/revocar enlaces públicos (si no se indica, se usa `edit` como antes). REPORTS lo usa con `bxc_reports_publish`.

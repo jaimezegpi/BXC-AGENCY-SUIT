@@ -97,6 +97,8 @@ final class MediaManager implements MediaContract {
 		if ( ! $ok ) {
 			return new \WP_Error( 'bxc_media_write', 'No se pudo guardar el archivo.' );
 		}
+		// rename() conserva los permisos del temporal de PHP (0600): el servidor web respondería 403.
+		self::fix_perms( $dest );
 
 		$width = $height = 0;
 		$thumb = '';
@@ -149,6 +151,7 @@ final class MediaManager implements MediaContract {
 			$editor->resize( self::MAX_IMAGE_EDGE, self::MAX_IMAGE_EDGE, false );
 			$editor->set_quality( 82 );
 			$editor->save( $dest );
+			self::fix_perms( $dest );
 			$size = $editor->get_size();
 		}
 		$thumb_rel = preg_replace( '/\.(\w+)$/', '-thumb.$1', $stored );
@@ -159,6 +162,8 @@ final class MediaManager implements MediaContract {
 			$saved = $thumb->save( $base . '/' . $thumb_rel );
 			if ( is_wp_error( $saved ) ) {
 				$thumb_rel = '';
+			} else {
+				self::fix_perms( $base . '/' . $thumb_rel );
 			}
 		} else {
 			$thumb_rel = '';
@@ -239,9 +244,40 @@ final class MediaManager implements MediaContract {
 			if ( file_exists( $from . '/' . $rel ) && ! @rename( $from . '/' . $rel, $to . '/' . $rel ) ) { // phpcs:ignore
 				return new \WP_Error( 'bxc_media_write', 'No se pudo mover el archivo.' );
 			}
+			self::fix_perms( $to . '/' . $rel );
 		}
 		$wpdb->update( $t, array( 'visibility' => $visibility ), array( 'id' => $id ) );
 		return true;
+	}
+
+	/** Permisos de archivo como los de WordPress (los de la carpeta sin ejecución), siempre legibles por el servidor web. */
+	private static function fix_perms( string $file ): void {
+		if ( ! file_exists( $file ) ) {
+			return;
+		}
+		$stat  = @stat( dirname( $file ) ); // phpcs:ignore
+		$perms = ( $stat ? ( $stat['mode'] & 0000666 ) : 0644 ) | 0444;
+		@chmod( $file, $perms ); // phpcs:ignore
+	}
+
+	/** Repara permisos de los archivos públicos ya guardados (subidos con 0600 antes de 1.3.1). @return int archivos revisados */
+	public static function repair_public_permissions(): int {
+		$up  = wp_upload_dir( null, false );
+		$dir = trailingslashit( $up['basedir'] ) . 'bxc-agency-public';
+		if ( ! is_dir( $dir ) ) {
+			return 0;
+		}
+		$n  = 0;
+		$it = new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( $dir, \FilesystemIterator::SKIP_DOTS ), \RecursiveIteratorIterator::SELF_FIRST );
+		foreach ( $it as $f ) {
+			if ( $f->isDir() ) {
+				@chmod( $f->getPathname(), ( $f->getPerms() & 0777 ) | 0555 ); // phpcs:ignore
+				continue;
+			}
+			self::fix_perms( $f->getPathname() );
+			++$n;
+		}
+		return $n;
 	}
 
 	public function rename( int $id, string $title ): bool {

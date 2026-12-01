@@ -11,9 +11,10 @@ defined( 'ABSPATH' ) || exit;
  * - daily:      agregados diarios por dimensión (rápidos para informes largos; retención 1100 días).
  * - leads:      envíos de formularios con datos personales CIFRADOS (opcional) y atribución.
  * - deliveries: registro de envíos de informes programados.
+ * - nonces:     nonces de un solo uso de la conexión remota con DATA-VIEWER (2.2.0).
  */
 final class Installer {
-	public const DB_VERSION = 1;
+	public const DB_VERSION = 2;
 
 	public static function t( string $name ): string {
 		global $wpdb;
@@ -48,6 +49,7 @@ final class Installer {
 		$d = self::t( 'daily' );
 		$l = self::t( 'leads' );
 		$v = self::t( 'deliveries' );
+		$n = self::t( 'nonces' );
 		dbDelta(
 			"CREATE TABLE $h (
 				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -169,6 +171,12 @@ final class Installer {
 				error text NULL,
 				PRIMARY KEY  (id),
 				KEY schedule_time (schedule_id, created_at)
+			) $c;
+			CREATE TABLE $n (
+				nonce char(64) NOT NULL,
+				created_at int(10) unsigned NOT NULL,
+				PRIMARY KEY  (nonce),
+				KEY created_at (created_at)
 			) $c;"
 		);
 		update_option( 'bxc_stats_db_version', self::DB_VERSION, false );

@@ -1,14 +1,14 @@
-# Resultado de pruebas — bxc-agency-qr 1.0.0
+# Resultado de pruebas — bxc-agency-qr 1.1.0
 
-- Fecha: 2026-11-29
-- Entorno: WordPress 6.8.3 · PHP 8.3.6 · MariaDB 10.11.14 · instalación limpia
-- Instalación: Core 1.0.0 desde ZIP → actualización a 1.1.0 desde ZIP → 7 módulos desde ZIP (`wp plugin install … --activate`)
+- Fecha: 2026-12-01
+- Entorno: WordPress 6.4.3 · PHP 8.3.6 · MariaDB 10.11.14 · entorno de pruebas aislado con dos sitios: A (Core 1.5.0 + todos los módulos) y B (STATS 2.2.0 sin Core, accesible por HTTP en 127.0.0.1:8082)
 - Ejecutado dos veces seguidas sobre la misma base (idempotencia): resultados idénticos.
+
+## Integración (sitio A)
 - Comando: `wp eval-file wp-content/plugins/bxc-agency-qr/tests/integration.php`
-- **Resultado: 87 correctas, 0 fallidas** (2.ª ejecución: 87 correctas, 0 fallidas)
+- **Resultado: 86 correctas, 0 fallidas** (2.ª ejecución: 86 correctas, 0 fallidas)
 
 ```
-
 1. Biblioteca y motor de render
   ✓ Biblioteca con espacio de nombres propio
   ✓ Matriz generada (versión y tamaño coherentes)
@@ -33,7 +33,7 @@
 
 2. Registros y tipos de contenido
   ✓ Crear QR de URL → 201
-  ✓ Hereda UTM de la campaña
+  ✓ UTM propias normalizadas
   ✓ Validación automática al guardar (decodificado)
   ✓ Campos del registro (tamaño, corrección, formato, fecha)
   ✓ Etiqueta de contenido
@@ -69,9 +69,8 @@
   ✓ QR con logotipo decodifica correctamente
   ✓ SVG incrusta el logotipo como imagen embebida
   ✓ Archivo de otro módulo no se acepta como logotipo
-  ✓ Logotipo desde ASSETS (resuelve archivo y valida)
-  ✓ ASSETS registra el uso del recurso por el QR
-  ✓ Quitar el logotipo libera el uso del recurso
+  ✓ Logotipo de la antigua biblioteca ASSETS sigue siendo válido
+  ✓ El estilo ya no guarda logo_asset_id
 
 5. Exportación
   ✓ Descarga PNG: binario con cabeceras correctas
@@ -112,5 +111,5 @@
   ✓ Solo lectura: eliminar → 403
   ✓ Eliminar (admin) → 200
 
-Resultado: 87 correctas, 0 fallidas
+Resultado: 86 correctas, 0 fallidas
 ```

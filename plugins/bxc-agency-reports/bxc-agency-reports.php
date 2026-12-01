@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       BXC Agency REPORTS
  * Description:       Generador de informes profesionales para clientes: constructor, plantillas, PDF/HTML, versiones e informes consolidados.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Requires Plugins:  bxc-agency-core
@@ -13,11 +13,11 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BXC_REPORTS_VERSION', '1.0.0' );
+define( 'BXC_REPORTS_VERSION', '1.1.0' );
 define( 'BXC_REPORTS_FILE', __FILE__ );
 define( 'BXC_REPORTS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BXC_REPORTS_URL', plugin_dir_url( __FILE__ ) );
-define( 'BXC_REPORTS_REQUIRES_CORE', '1.3.0' );
+define( 'BXC_REPORTS_REQUIRES_CORE', '1.5.0' );
 
 spl_autoload_register(
 	static function ( $class ) {

@@ -32,6 +32,7 @@ add_action( 'bxc_core_register_modules', function ( \BXC\Core\Modules\ModuleRegi
         'summary'       => fn() => [ 'count' => 120, 'status' => 'ok', 'metrics' => [ 'emailings' => 120 ] ],
         'resolver'      => fn( array $ids ) => [ /* id => [ 'title' => '', 'route' => 'emms/12', 'thumb' => '', 'available' => true ] */ ],
         'assets'        => [ 'script' => plugins_url( 'assets/emms.js', __FILE__ ), 'style' => plugins_url( 'assets/emms.css', __FILE__ ) ],
+        // Opcional (1.5.0): 'lib' / 'lib_style' = biblioteca cargada antes de script/style.
     ] );
 } );
 ```
@@ -77,10 +78,10 @@ $type = new \BXC\Core\Records\RecordType( [
 add_action( 'init', [ $type, 'register_post_type' ] );
 add_action( 'bxc_core_rest_init', fn() => ( new \BXC\Core\Records\RecordsController( $type, 'emms', [ 'read' => 'bxc_emms_view', 'edit' => 'bxc_emms_edit', 'delete' => 'bxc_emms_delete' ], 'emms' ) )->register() );
 ```
-Tipos de campo: `string`, `text`, `int`, `float`, `bool`, `url`, `email`, `color`, `enum`, `date`, `tags`, `ids`, `json` (+ `sanitize` propio). `client_id` y `campaign_id` son comunes y crean relaciones automáticamente. Hooks: `validate( $d, $current, $input )` → datos o `WP_Error`; `after_save( $id, $rec, $new, $prev )`; `format( $rec )`; `before_delete( $id, $rec, $opts )` → `true` o `WP_Error` (409 para bloquear).
+Tipos de campo: `string`, `text`, `int`, `float`, `bool`, `url`, `email`, `color`, `enum`, `date`, `tags`, `ids`, `json` (+ `sanitize` propio). `client_id` es común y crea la relación con el cliente automáticamente (desde 1.5.0 no existe `campaign_id`). Hooks: `validate( $d, $current, $input )` → datos o `WP_Error`; `after_save( $id, $rec, $new, $prev )`; `format( $rec )`; `before_delete( $id, $rec, $opts )` → `true` o `WP_Error` (409 para bloquear).
 
 ## 8. Dependencias, vistas públicas y acciones cruzadas
 - `'requires_modules' => [ 'qr' ]` en el registro + cabecera `Requires Plugins:`.
 - `'public' => fn( string $token, string $variant ): bool` atiende `/bxc-agency/p/{id}/{token}/{variante}`; generar el token con `/{base}/items/{id}/public`.
-- JS: `BXC.registerRecordAction( ( module, record ) => node|null )` añade botones en fichas de otros módulos (p. ej. "Generar QR" en URL, "Crear emailing" en campañas). `BXC.setAssetPicker()` lo provee ASSETS; sin ASSETS, `BXC.pickAsset()` pide una URL.
+- JS: `BXC.registerRecordAction( ( module, record ) => node|null )` añade botones en fichas de otros módulos (p. ej. "Generar QR" en URL).
 - Respuestas de archivo: `return \BXC\Core\Rest\RestApi::raw( $bytes, 'image/png', 'qr.png' );`

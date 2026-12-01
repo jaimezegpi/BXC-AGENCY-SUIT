@@ -366,12 +366,7 @@ $state( array( 'status' => 500 ) );
 rest( 'PUT', '/timeup/items/' . $a, array(), array( 'config' => array( 'confirm_after' => 1 ) ) );
 $S->run( $a, true );
 $oi = Repository::open_incident( $a, 'http' );
-if ( bxc_core()->modules()->is_active( 'tasks' ) ) {
-	$r = rest( 'POST', '/timeup/incidents/' . $oi['id'] . '/task' );
-	$task = bxc_core_service( 'tasks.service' )->get( (int) $r->get_data()['task_id'] );
-	t( 'Crear tarea desde incidente (TASKS) → prioridad urgente y origen', 200 === $r->get_status() && $task && 'urgent' === $task['priority'] && 'timeup' === $task['origin_module'] && $a === (int) $task['origin_id'], wp_json_encode( $r->get_data() ) );
-	t( 'Segunda tarea para el mismo incidente → 409', 409 === rest( 'POST', '/timeup/incidents/' . $oi['id'] . '/task' )->get_status() );
-}
+t( 'Acción «task» retirada → 404', 404 === rest( 'POST', '/timeup/incidents/' . $oi['id'] . '/task' )->get_status() );
 $r = rest( 'POST', '/timeup/incidents/' . $oi['id'] . '/resolve' );
 t( 'Cerrar incidente manualmente → 200', 200 === $r->get_status() && 'resolved' === $r->get_data()['status'] );
 t( 'Cerrar incidente ya resuelto → 409', 409 === rest( 'POST', '/timeup/incidents/' . $oi['id'] . '/resolve' )->get_status() );

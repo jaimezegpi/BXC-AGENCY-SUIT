@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       BXC Agency QR
  * Description:       Generador de códigos QR con estilos, logotipo, validación automática por decodificación, vista previa pública y exportación SVG, PNG y ZIP.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Requires Plugins:  bxc-agency-core
@@ -13,11 +13,11 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BXC_QR_VERSION', '1.0.0' );
+define( 'BXC_QR_VERSION', '1.1.0' );
 define( 'BXC_QR_FILE', __FILE__ );
 define( 'BXC_QR_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BXC_QR_URL', plugin_dir_url( __FILE__ ) );
-define( 'BXC_QR_REQUIRES_CORE', '1.1.0' );
+define( 'BXC_QR_REQUIRES_CORE', '1.5.0' );
 
 spl_autoload_register(
 	static function ( $class ) {

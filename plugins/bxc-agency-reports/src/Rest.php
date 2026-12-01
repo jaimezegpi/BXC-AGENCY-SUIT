@@ -15,10 +15,10 @@ final class Rest {
 		$edit = Access::rest( 'bxc_reports_edit' );
 		register_rest_route( $ns, '/reports/meta', array( 'methods' => 'GET', 'callback' => array( $this, 'meta' ), 'permission_callback' => $view ) );
 		register_rest_route( $ns, '/reports/preview', array( 'methods' => 'POST', 'callback' => array( $this, 'preview' ), 'permission_callback' => $edit ) );
+		register_rest_route( $ns, '/reports/image', array( 'methods' => 'POST', 'callback' => array( $this, 'image' ), 'permission_callback' => $edit ) );
 		register_rest_route( $ns, '/reports/recent', array( 'methods' => 'GET', 'callback' => array( $this, 'recent' ), 'permission_callback' => $view ) );
 		register_rest_route( $ns, '/reports/items/(?P<id>\d+)/generate', array( 'methods' => 'POST', 'callback' => array( $this, 'generate' ), 'permission_callback' => $edit, 'args' => $id ) );
 		register_rest_route( $ns, '/reports/items/(?P<id>\d+)/versions', array( 'methods' => 'GET', 'callback' => array( $this, 'versions' ), 'permission_callback' => $view, 'args' => $id ) );
-		register_rest_route( $ns, '/reports/items/(?P<id>\d+)/task', array( 'methods' => 'POST', 'callback' => array( $this, 'task' ), 'permission_callback' => static fn() => current_user_can( 'bxc_reports_edit' ) && current_user_can( 'bxc_tasks_edit' ) && current_user_can( 'bxc_access_suite' ), 'args' => $id ) );
 		register_rest_route( $ns, '/reports/items/(?P<id>\d+)/template', array( 'methods' => 'POST', 'callback' => array( $this, 'save_as_template' ), 'permission_callback' => $edit, 'args' => $id ) );
 		register_rest_route( $ns, '/reports/versions/(?P<id>\d+)', array(
 			array( 'methods' => 'GET', 'callback' => array( $this, 'version' ), 'permission_callback' => $view, 'args' => $id ),
@@ -50,8 +50,6 @@ final class Rest {
 					'edit'    => current_user_can( 'bxc_reports_edit' ),
 					'delete'  => current_user_can( 'bxc_reports_delete' ),
 					'publish' => current_user_can( 'bxc_reports_publish' ),
-					'tasks'   => bxc_core()->modules()->is_active( 'tasks' ) && current_user_can( 'bxc_tasks_edit' ),
-					'assets'  => bxc_core()->modules()->is_active( 'assets' ) && current_user_can( 'bxc_assets_view' ),
 				),
 			) + Templates::catalog()
 		);
@@ -118,9 +116,35 @@ final class Rest {
 		return RestApi::raw( $f['bytes'], $f['mime'], $f['filename'], 'html' === $kind || (bool) $r->get_param( 'inline' ) );
 	}
 
+	/** Imagen o logotipo del informe: archivo ráster privado de REPORTS (máx. 3 MB) en la gestión multimedia del Core. */
+	public function image( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
+		$f = $r->get_file_params()['file'] ?? null;
+		if ( ! $f || ! empty( $f['error'] ) || empty( $f['tmp_name'] ) ) {
+			return new \WP_Error( 'bxc_upload', 'No se recibió el archivo.', array( 'status' => 400 ) );
+		}
+		if ( ! is_uploaded_file( $f['tmp_name'] ) && ! apply_filters( 'bxc_reports_allow_local_upload', false, $f ) ) {
+			return new \WP_Error( 'bxc_upload', 'Carga no válida.', array( 'status' => 400 ) );
+		}
+		if ( (int) $f['size'] > 3 * MB_IN_BYTES ) {
+			return new \WP_Error( 'bxc_upload', 'La imagen supera 3 MB.', array( 'status' => 400 ) );
+		}
+		$name = sanitize_file_name( (string) $f['name'] );
+		$info = @getimagesize( $f['tmp_name'] ); // phpcs:ignore
+		if ( ! in_array( strtolower( pathinfo( $name, PATHINFO_EXTENSION ) ), array( 'png', 'jpg', 'jpeg', 'gif' ), true ) || ! $info || ! in_array( $info['mime'], array( 'image/png', 'image/jpeg', 'image/gif' ), true ) ) {
+			return new \WP_Error( 'bxc_upload', 'La imagen debe ser PNG, JPG o GIF.', array( 'status' => 400 ) );
+		}
+		$id = bxc_core_service( 'media' )->store_file( $f['tmp_name'], array( 'module' => Module::ID, 'filename' => $name, 'title' => $name, 'visibility' => 'private' ), true );
+		if ( is_wp_error( $id ) ) {
+			$id->add_data( array( 'status' => 400 ) );
+			return $id;
+		}
+		$m = bxc_core_service( 'media' )->get( $id );
+		return new \WP_REST_Response( array( 'media_id' => $id, 'name' => $m['title'] ?? $name, 'url' => $m['url'] ?? '' ), 201 );
+	}
+
 	public function recent( \WP_REST_Request $r ): \WP_REST_Response {
 		$f = array( 'include_archived' => true );
-		foreach ( array( 'client_id', 'campaign_id' ) as $k ) {
+		foreach ( array( 'client_id' ) as $k ) {
 			if ( $r->get_param( $k ) ) {
 				$f[ $k ] = absint( $r->get_param( $k ) );
 			}
@@ -132,11 +156,6 @@ final class Rest {
 			$v['report_title'] = $titles[ $v['report_id'] ] ?? '';
 		}
 		return new \WP_REST_Response( array( 'items' => $rows ) );
-	}
-
-	public function task( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
-		$res = bxc_core_service( 'reports.service' )->create_task( (int) $r['id'], (array) $r->get_json_params() );
-		return is_wp_error( $res ) ? $res : new \WP_REST_Response( $res, 201 );
 	}
 
 	public function save_as_template( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 — 2026-12-01
+Retiro de CAMPAIGNS y TASKS (suite paso 6). Requiere Core 1.5.0.
+- Monitores sin campaña.
+- Retirada la acción «Crear tarea» de los incidentes (`POST /timeup/incidents/{id}/task` responde 404). Los incidentes conservan su `task_id` histórico en la base, sin uso.
+
 ## 1.0.1 — 2026-11-29
 Corrección (Etapa 4). Sin cambios de esquema.
 - Panel de mando: el nombre del cliente de cada monitor no se mostraba (se leía un campo inexistente del cliente). Ahora usa el nombre comercial.

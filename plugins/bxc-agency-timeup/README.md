@@ -1,4 +1,4 @@
-# BXC Agency TIMEUP 1.0.0
+# BXC Agency TIMEUP 1.1.0
 
 Monitoreo de disponibilidad, rendimiento, seguridad y cambios de los sitios web de los clientes. Módulo de **BXC Agency Suite**; requiere BXC Agency Core.
 
@@ -8,7 +8,7 @@ Monitoreo de disponibilidad, rendimiento, seguridad y cambios de los sitios web 
 
 ## Instalación
 1. Actualizar **BXC Agency Core a 1.2.0** (subir `bxc-agency-core-1.2.0.zip` → *Reemplazar la versión actual*).
-2. Plugins → Añadir nuevo → Subir plugin → `bxc-agency-timeup-1.0.0.zip` → Activar.
+2. Plugins → Añadir nuevo → Subir plugin → `bxc-agency-timeup-1.1.0.zip` → Activar.
 3. Abrir `/bxc-agency/timeup`. Las capacidades (`bxc_timeup_view`, `bxc_timeup_edit`, `bxc_timeup_delete`) se conceden a los roles Administrador y Developer; el acceso a la suite se controla en *Configuración → Acceso de usuarios*.
 
 ## Actualización
@@ -18,10 +18,10 @@ Subir el ZIP nuevo y aceptar *Reemplazar la versión actual*. Los datos se conse
 Desactivar no borra datos. Al **borrar** el plugin, los datos solo se eliminan si `bxc_timeup_delete_data` vale `1` (`wp option update bxc_timeup_delete_data 1`).
 
 ## Funciones
-- Monitores (CPT `bxc_monitor`) con cliente, campaña, etiquetas, frecuencia (5 min a diaria) y estado (activo, pausado, archivado).
+- Monitores (CPT `bxc_monitor`) con cliente, etiquetas, frecuencia (5 min a diaria) y estado (activo, pausado, archivado).
 - 14 comprobaciones activables por monitor, cada una con alerta y severidad propias: disponibilidad HTTP/HTTPS, código de respuesta, tiempo de respuesta, certificado SSL (validez y emisor), vencimiento SSL, redirecciones (cantidad, bucles, cambio de dominio), DNS, vencimiento del dominio (RDAP), cambios de contenido (texto visible), cambios de HTML, patrones sospechosos (scripts inyectados, spam, defacement), cabeceras de seguridad, errores de conexión y cambios inesperados.
 - Estados resultantes: operativo, degradado, caído, pausado y pendiente; confirmación tras N fallos para evitar falsas alarmas.
-- Incidentes con apertura, repetición agrupada, reconocimiento, cierre automático al recuperarse, cierre manual y creación de tarea en TASKS (cliente, campaña y origen).
+- Incidentes con apertura, repetición agrupada, reconocimiento, cierre automático al recuperarse, cierre manual.
 - Avisos por el centro de notificaciones del Core y por correo a destinatarios propios; repetición configurable; un incidente HTTP no duplica el de código de respuesta.
 - Panel de mando oscuro (KPIs, mosaico de estados, barras de 30 días, evolución diaria, incidentes, últimas inspecciones), detalle por sitio (estadísticas por período, gráfico de respuesta, historial, cambios, tarjeta SSL), editor con "Probar ahora" y bandeja de incidentes.
 - Seguridad: todas las peticiones salen por `SafeHttp` del Core (solo IPs públicas, IP fijada, redirecciones validadas, puertos 80/443/8080/8443, límite de tamaño). Un certificado inválido se reintenta sin verificación solo para diagnosticar: el sitio queda **degradado** y el fallo SSL se informa.

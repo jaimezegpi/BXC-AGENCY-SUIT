@@ -1,212 +1,268 @@
 <?php
 namespace BXC\Reports\Sources;
 
-use BXC\DataViewer\Installer as DvI;
-use BXC\DataViewer\Repository as R;
 use BXC\Reports\Sources as S;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * DATA-VIEWER: tráfico, fuentes, conversiones de formularios y actividad de los sitios conectados.
- * Lee la caché local sincronizada (nunca consulta el sitio remoto al generar). Nunca incluye datos personales.
+ * DATA-VIEWER 2.0: datos de los sitios con STATS conectados (del cliente del informe o de toda la agencia).
+ * Consulta el STATS de cada sitio (con la caché de DATA-VIEWER) y suma los resultados. Nunca incluye datos personales.
  */
 final class DataViewer {
 	public static function datasets(): array {
 		$base = array( 'module' => 'dataviewer', 'cap' => 'bxc_dataviewer_view' );
 		return array(
-			'dataviewer.traffic'  => $base + array(
-				'label'       => 'Tráfico web',
-				'description' => 'Visitantes, sesiones y páginas vistas con comparación; páginas más vistas.',
-				'indicators'  => array( 'visitors' => 'Visitantes', 'sessions' => 'Sesiones', 'pageviews' => 'Páginas vistas', 'pps' => 'Páginas por sesión' ),
+			'dataviewer.traffic' => $base + array(
+				'label'       => 'Tráfico web (sitios conectados)',
+				'description' => 'Sesiones, visitantes y páginas vistas con comparación, evolución diaria y detalle por sitio.',
+				'indicators'  => array( 'sessions' => 'Sesiones', 'visitors' => 'Visitantes', 'pageviews' => 'Páginas vistas', 'pps' => 'Páginas por sesión' ),
 				'displays'    => array( 'kpis', 'chart', 'table' ),
 				'fetch'       => array( self::class, 'traffic' ),
 			),
-			'dataviewer.sources'  => $base + array(
-				'label'       => 'Fuentes de tráfico y campañas',
-				'description' => 'Sitios de referencia y campañas UTM por sesiones.',
-				'indicators'  => array( 'referrers' => 'Sitios de referencia', 'campaigns' => 'Campañas con tráfico', 'campaign_sessions' => 'Sesiones de campañas' ),
+			'dataviewer.sources' => $base + array(
+				'label'       => 'Canales y campañas UTM (sitios conectados)',
+				'description' => 'Sesiones por canal y campañas UTM con conversiones.',
+				'indicators'  => array( 'channels' => 'Canales activos', 'campaigns' => 'Campañas con tráfico', 'campaign_sessions' => 'Sesiones de campañas' ),
 				'displays'    => array( 'kpis', 'chart', 'table' ),
 				'fetch'       => array( self::class, 'sources' ),
 			),
-			'dataviewer.forms'    => $base + array(
-				'label'       => 'Conversiones (formularios)',
-				'description' => 'Envíos de formularios, tasa de conversión y origen. Sin datos personales.',
-				'indicators'  => array( 'forms' => 'Formularios enviados', 'conversion' => 'Tasa de conversión', 'campaign_forms' => 'Con campaña UTM' ),
+			'dataviewer.forms'   => $base + array(
+				'label'       => 'Conversiones y leads (sitios conectados)',
+				'description' => 'Conversiones, tasa de conversión, valor y leads por sitio. Sin datos personales.',
+				'indicators'  => array( 'conversions' => 'Conversiones', 'conv_rate' => 'Tasa de conversión', 'value' => 'Valor', 'leads' => 'Leads' ),
 				'displays'    => array( 'kpis', 'chart', 'table' ),
 				'fetch'       => array( self::class, 'forms' ),
 			),
-			'dataviewer.activity' => $base + array(
-				'label'       => 'Actividad administrativa',
-				'description' => 'Accesos, intentos fallidos, cambios y eventos críticos en los sitios.',
-				'indicators'  => array( 'logins' => 'Accesos', 'failed' => 'Intentos fallidos', 'changes' => 'Cambios', 'critical' => 'Eventos críticos' ),
-				'displays'    => array( 'kpis', 'table' ),
-				'fetch'       => array( self::class, 'activity' ),
-			),
 		);
 	}
 
-	/** @return int[] Sitios del alcance. */
+	/** @return int[] Sitios activos del alcance. */
 	public static function sites( array $ctx ): array {
-		return S::scope_ids( \BXC\DataViewer\Module::type(), $ctx, false );
+		return \BXC\DataViewer\Service::site_ids( (int) ( $ctx['client_id'] ?? 0 ), true );
 	}
 
-	/** Sesiones de campañas que coinciden con pares (utm_source, utm_campaign); fuente vacía = cualquier fuente. */
-	public static function attributed( array $sites, array $pairs, string $from, string $to ): int {
-		global $wpdb;
-		if ( ! $sites || ! $pairs ) {
-			return 0;
-		}
-		$or = array();
-		foreach ( $pairs as [ $src, $camp ] ) {
-			$or[] = '' === $src ? $wpdb->prepare( 'LOWER(campaign) = %s', strtolower( $camp ) ) : $wpdb->prepare( '(LOWER(source) = %s AND LOWER(campaign) = %s)', strtolower( $src ), strtolower( $camp ) );
-		}
-		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(SUM(sessions),0) FROM ' . DvI::t( 'campaigns' ) . ' WHERE site_id IN (' . implode( ',', array_map( 'intval', $sites ) ) . ') AND day BETWEEN %s AND %s AND (' . implode( ' OR ', $or ) . ')', $from, $to ) ); // phpcs:ignore
-	}
-
-	/** Estado común: sin sitios / sin sincronizar / sincronización desactualizada. */
-	private static function base( array $ctx ): array {
-		$ids = self::sites( $ctx );
-		if ( ! $ids ) {
-			return array( null, S::unavailable( 'No hay sitios conectados ' . S::scope_label( $ctx ) . '.' ) );
-		}
-		$as_of = null;
-		$stale = array();
-		foreach ( $ids as $id ) {
-			$m = \BXC\DataViewer\Module::type()->get( $id );
-			if ( $m['last_sync_at'] && ( null === $as_of || $m['last_sync_at'] < $as_of ) ) {
-				$as_of = $m['last_sync_at'];
+	/**
+	 * Ejecuta una operación de STATS en cada sitio del alcance.
+	 * @return array{0:array<int,array{name:string,data:array}>,1:string[]} resultados por sitio y notas de sitios sin datos
+	 */
+	private static function each( array $ctx, string $op, array $params ): array {
+		$svc   = bxc_core_service( 'dataviewer.service' );
+		$out   = array();
+		$notes = array();
+		$prev  = get_current_user_id();
+		// El STATS local se consulta con los permisos de quien generó el informe (también en segundo plano).
+		wp_set_current_user( (int) ( $ctx['user_id'] ?? 0 ) );
+		try {
+			foreach ( self::sites( $ctx ) as $id ) {
+				$name = get_the_title( $id );
+				$r    = $svc->fetch( $id, $op, $params );
+				if ( is_wp_error( $r ) || isset( $r['error'] ) ) {
+					$notes[] = sprintf( '«%s»: sin datos (%s).', $name, is_wp_error( $r ) ? $r->get_error_message() : $r['error']['message'] );
+					continue;
+				}
+				$out[ $id ] = array( 'name' => $name, 'data' => (array) ( $r['data'] ?? array() ) );
 			}
-			if ( ! $m['last_sync_at'] || $m['stale'] ) {
-				$stale[] = $m['name'];
-			}
+		} finally {
+			wp_set_current_user( $prev );
 		}
-		if ( null === $as_of ) {
-			return array( null, S::unavailable( 'Los sitios aún no han sincronizado datos.' ) );
-		}
-		$meta = array( 'as_of' => $as_of, 'status' => $stale ? 'partial' : 'real', 'note' => $stale ? 'Datos posiblemente incompletos: sin sincronización reciente en ' . implode( ', ', $stale ) . '.' : '' );
-		return array( $ids, $meta );
+		return array( $out, $notes );
 	}
 
-	private static function seq( array $days, array $rows, string $key, string $col ): array {
-		$map = array_column( $rows, $col, $key );
-		return array_map( static fn( $d ) => (int) ( $map[ $d ] ?? 0 ), $days );
+	private static function q( array $ctx, array $extra = array() ): array {
+		return $extra + array( 'preset' => 'custom', 'from' => $ctx['from'], 'to' => $ctx['to'], 'compare' => empty( $ctx['compare'] ) ? 'none' : 'previous' );
+	}
+
+	private static function empty_result( array $ctx, array $notes ): array {
+		$n = self::sites( $ctx ) ? 'Ningún sitio conectado respondió.' : 'No hay sitios con STATS conectados ' . S::scope_label( $ctx ) . ' (DATA-VIEWER).';
+		return array( 'status' => 'unavailable', 'note' => $n, 'notes' => $notes );
+	}
+
+	/** Suma de indicadores de overview (actual y anterior) de varios sitios. */
+	private static function totals( array $res, array $keys ): array {
+		$cur  = array_fill_keys( $keys, 0 );
+		$prev = array_fill_keys( $keys, 0 );
+		$has  = false;
+		foreach ( $res as $r ) {
+			foreach ( $keys as $k ) {
+				$cur[ $k ] += (float) ( $r['data']['current'][ $k ] ?? 0 );
+				if ( ! empty( $r['data']['previous'] ) ) {
+					$has         = true;
+					$prev[ $k ] += (float) ( $r['data']['previous'][ $k ] ?? 0 );
+				}
+			}
+		}
+		return array( $cur, $has ? $prev : null );
 	}
 
 	public static function traffic( array $ctx ): array {
-		[ $ids, $meta ] = self::base( $ctx );
-		if ( ! $ids ) {
-			return $meta;
+		[ $ov, $notes ] = self::each( $ctx, 'overview', self::q( $ctx ) );
+		if ( ! $ov ) {
+			return self::empty_result( $ctx, $notes );
 		}
-		$cur   = R::traffic_totals( $ids, $ctx['from'], $ctx['to'] );
-		$prev  = $ctx['compare'] ? R::traffic_totals( $ids, $ctx['prev_from'], $ctx['prev_to'] ) : null;
-		$has_p = $prev && $prev['days'] > 0;
-		$d     = static fn( $k ) => $has_p ? S::delta( $cur[ $k ], $prev[ $k ] ) : null;
-		$daily = R::traffic_daily( $ids, $ctx['from'], $ctx['to'] );
-		$days  = array_column( $daily, 'day' );
-		$pps   = $cur['sessions'] ? round( $cur['pageviews'] / $cur['sessions'], 2 ) : null;
-		$ppsp  = $has_p && $prev['sessions'] ? round( $prev['pageviews'] / $prev['sessions'], 2 ) : null;
-		$series = array( array( 'name' => 'Sesiones', 'values' => array_column( $daily, 'sessions' ) ), array( 'name' => 'Visitantes', 'values' => array_column( $daily, 'visitors' ) ) );
-		if ( $has_p ) {
-			$pd       = R::traffic_daily( $ids, $ctx['prev_from'], $ctx['prev_to'] );
-			$series[] = array( 'name' => 'Sesiones (período anterior)', 'values' => array_slice( array_pad( array_column( $pd, 'sessions' ), count( $days ), 0 ), 0, count( $days ) ), 'dashed' => true );
+		[ $c, $p ] = self::totals( $ov, array( 'sessions', 'visitors', 'pageviews' ) );
+		$pps       = $c['sessions'] ? round( $c['pageviews'] / $c['sessions'], 2 ) : null;
+		$ppsp      = $p && $p['sessions'] ? round( $p['pageviews'] / $p['sessions'], 2 ) : null;
+		[ $ts ]    = self::each( $ctx, 'timeseries', self::q( $ctx, array( 'compare' => 'none', 'interval' => 'day' ) ) );
+		$days      = S::days( $ctx['from'], $ctx['to'] );
+		$ses       = array_fill_keys( $days, 0 );
+		$vis       = array_fill_keys( $days, 0 );
+		foreach ( $ts as $r ) {
+			foreach ( (array) ( $r['data']['points'] ?? array() ) as $pt ) {
+				$d = substr( (string) ( $pt['x'] ?? '' ), 0, 10 );
+				if ( isset( $ses[ $d ] ) ) {
+					$ses[ $d ] += (int) ( $pt['sessions'] ?? 0 );
+					$vis[ $d ] += (int) ( $pt['visitors'] ?? 0 );
+				}
+			}
 		}
-		$pages = R::top( 'pages', 'path', 'views', $ids, $ctx['from'], $ctx['to'], 15, ', MAX(title) AS title' );
-		return $meta + array(
-			'kpis'  => array(
-				S::kpi( 'visitors', 'Visitantes', $cur['visitors'], 'int', $d( 'visitors' ), 'estimate', 'Visitantes únicos por día sumados (aproximación).' ),
-				S::kpi( 'sessions', 'Sesiones', $cur['sessions'], 'int', $d( 'sessions' ) ),
-				S::kpi( 'pageviews', 'Páginas vistas', $cur['pageviews'], 'int', $d( 'pageviews' ) ),
-				S::kpi( 'pps', 'Páginas por sesión', $pps, 'float', S::delta( $pps, $ppsp ), null === $pps ? 'unavailable' : 'real' ),
+		$rows = array();
+		foreach ( $ov as $r ) {
+			$cur    = (array) ( $r['data']['current'] ?? array() );
+			$rows[] = array( 'site' => $r['name'], 'sessions' => (int) ( $cur['sessions'] ?? 0 ), 'visitors' => (int) ( $cur['visitors'] ?? 0 ), 'pageviews' => (int) ( $cur['pageviews'] ?? 0 ), 'conversions' => (int) ( $cur['conversions'] ?? 0 ) );
+		}
+		usort( $rows, static fn( $a, $b ) => $b['sessions'] <=> $a['sessions'] );
+		return array(
+			'status' => $notes ? 'partial' : 'real',
+			'as_of'  => gmdate( 'c' ),
+			'notes'  => $notes,
+			'kpis'   => array(
+				S::kpi( 'sessions', 'Sesiones', (int) $c['sessions'], 'int', $p ? S::delta( $c['sessions'], $p['sessions'] ) : null ),
+				S::kpi( 'visitors', 'Visitantes', (int) $c['visitors'], 'int', $p ? S::delta( $c['visitors'], $p['visitors'] ) : null, 'estimate', 'Suma de visitantes únicos de cada sitio.' ),
+				S::kpi( 'pageviews', 'Páginas vistas', (int) $c['pageviews'], 'int', $p ? S::delta( $c['pageviews'], $p['pageviews'] ) : null ),
+				S::kpi( 'pps', 'Páginas por sesión', $pps, 'float', null !== $pps && null !== $ppsp ? S::delta( $pps, $ppsp ) : null ),
 			),
-			'chart' => array( 'type' => 'line', 'title' => 'Evolución diaria', 'labels' => $days, 'series' => $series ),
-			'table' => array(
-				'title'   => 'Páginas más vistas',
-				'columns' => array( array( 'key' => 'title', 'label' => 'Página' ), array( 'key' => 'path', 'label' => 'Ruta' ), array( 'key' => 'views', 'label' => 'Vistas', 'align' => 'right', 'format' => 'int' ) ),
-				'rows'    => array_map( static fn( $p ) => array( 'title' => (string) ( $p['title'] ?: $p['k'] ), 'path' => $p['k'], 'views' => $p['v'] ), $pages ),
+			'chart'  => array( 'type' => 'line', 'title' => 'Evolución diaria', 'labels' => $days, 'series' => array( array( 'name' => 'Sesiones', 'values' => array_values( $ses ) ), array( 'name' => 'Visitantes', 'values' => array_values( $vis ) ) ) ),
+			'table'  => array(
+				'title'   => 'Por sitio',
+				'columns' => array( array( 'key' => 'site', 'label' => 'Sitio' ), array( 'key' => 'sessions', 'label' => 'Sesiones', 'align' => 'right', 'format' => 'int' ), array( 'key' => 'visitors', 'label' => 'Visitantes', 'align' => 'right', 'format' => 'int' ), array( 'key' => 'pageviews', 'label' => 'Páginas vistas', 'align' => 'right', 'format' => 'int' ), array( 'key' => 'conversions', 'label' => 'Conversiones', 'align' => 'right', 'format' => 'int' ) ),
+				'rows'    => $rows,
 			),
 		);
 	}
 
+	/**
+	 * Sesiones con los UTM de las piezas (EMMS, QR, URL) en los sitios conectados.
+	 * @param int[]                      $sites
+	 * @param array<int,array{0:string,1:string}> $pairs [utm_source, utm_campaign]
+	 */
+	public static function attributed( array $sites, array $pairs, string $from, string $to, int $user_id = 0 ): int {
+		if ( ! $sites || ! $pairs ) {
+			return 0;
+		}
+		$svc  = bxc_core_service( 'dataviewer.service' );
+		$prev = get_current_user_id();
+		$sum  = 0;
+		wp_set_current_user( $user_id ?: $prev );
+		try {
+			foreach ( $sites as $id ) {
+				// Por campaña y fuente (si la pieza la tiene): una consulta por fuente distinta.
+				$by_src = array();
+				foreach ( $pairs as [ $src, $camp ] ) {
+					$by_src[ strtolower( $src ) ][] = strtolower( $camp );
+				}
+				foreach ( $by_src as $src => $camps ) {
+					$q = array( 'preset' => 'custom', 'from' => $from, 'to' => $to, 'compare' => 'none', 'dim' => 'campaign', 'per_page' => 500 );
+					if ( '' !== $src ) {
+						$q['utm_source'] = $src;
+					}
+					$r = $svc->fetch( (int) $id, 'breakdown', $q );
+					if ( is_wp_error( $r ) || isset( $r['error'] ) ) {
+						continue;
+					}
+					foreach ( (array) ( $r['data']['items'] ?? array() ) as $it ) {
+						if ( in_array( strtolower( (string) ( $it['k'] ?? '' ) ), $camps, true ) ) {
+							$sum += (int) ( $it['sessions'] ?? 0 );
+						}
+					}
+				}
+			}
+		} finally {
+			wp_set_current_user( $prev );
+		}
+		return $sum;
+	}
+
+	/** Suma un desglose de varios sitios por clave. */
+	private static function merge_breakdown( array $res ): array {
+		$m = array();
+		foreach ( $res as $r ) {
+			foreach ( (array) ( $r['data']['items'] ?? array() ) as $it ) {
+				$k = (string) ( $it['k'] ?? '' );
+				if ( ! isset( $m[ $k ] ) ) {
+					$m[ $k ] = array( 'k' => $k, 'label' => (string) ( $it['label'] ?? $k ), 'sessions' => 0, 'conversions' => 0 );
+				}
+				$m[ $k ]['sessions']    += (int) ( $it['sessions'] ?? 0 );
+				$m[ $k ]['conversions'] += (int) ( $it['conversions'] ?? 0 );
+			}
+		}
+		$m = array_values( $m );
+		usort( $m, static fn( $a, $b ) => $b['sessions'] <=> $a['sessions'] );
+		return $m;
+	}
+
 	public static function sources( array $ctx ): array {
-		[ $ids, $meta ] = self::base( $ctx );
-		if ( ! $ids ) {
-			return $meta;
+		$q              = self::q( $ctx, array( 'compare' => 'none', 'per_page' => 50, 'orderby' => 'sessions' ) );
+		[ $ch, $notes ] = self::each( $ctx, 'breakdown', $q + array( 'dim' => 'channel' ) );
+		if ( ! $ch ) {
+			return self::empty_result( $ctx, $notes );
 		}
-		$refs  = R::top( 'referrers', 'host', 'sessions', $ids, $ctx['from'], $ctx['to'], 10 );
-		$camps = R::campaigns( $ids, $ctx['from'], $ctx['to'], 15 );
-		$cs    = array_sum( array_column( $camps, 'v' ) );
-		$rows  = array();
-		foreach ( $camps as $c ) {
-			$rows[] = array( 'campaign' => $c['campaign'] ?: '(sin campaña)', 'source' => $c['source'], 'medium' => $c['medium'], 'sessions' => $c['v'] );
-		}
-		return $meta + array(
+		[ $ca ]   = self::each( $ctx, 'breakdown', $q + array( 'dim' => 'campaign' ) );
+		$channels = self::merge_breakdown( $ch );
+		$camps    = array_values( array_filter( self::merge_breakdown( $ca ), static fn( $r ) => '' !== $r['k'] && '(none)' !== $r['k'] ) );
+		$top      = array_slice( $channels, 0, 10 );
+		return array(
+			'status' => $notes ? 'partial' : 'real',
+			'as_of'  => gmdate( 'c' ),
+			'notes'  => $notes,
 			'kpis'   => array(
-				S::kpi( 'referrers', 'Sitios de referencia', count( $refs ) ),
-				S::kpi( 'campaigns', 'Campañas con tráfico', R::count_campaigns( $ids, $ctx['from'], $ctx['to'] ) ),
-				S::kpi( 'campaign_sessions', 'Sesiones de campañas', $cs ),
+				S::kpi( 'channels', 'Canales activos', count( array_filter( $channels, static fn( $r ) => $r['sessions'] > 0 ) ) ),
+				S::kpi( 'campaigns', 'Campañas con tráfico', count( $camps ) ),
+				S::kpi( 'campaign_sessions', 'Sesiones de campañas', array_sum( array_column( $camps, 'sessions' ) ) ),
 			),
-			'chart'  => $refs ? array( 'type' => 'bars', 'title' => 'Principales sitios de referencia (sesiones)', 'labels' => array_column( $refs, 'k' ), 'series' => array( array( 'name' => 'Sesiones', 'values' => array_column( $refs, 'v' ) ) ) ) : null,
+			'chart'  => $top ? array( 'type' => 'bars', 'title' => 'Sesiones por canal', 'labels' => array_column( $top, 'label' ), 'series' => array( array( 'name' => 'Sesiones', 'values' => array_column( $top, 'sessions' ) ) ) ) : null,
 			'table'  => array(
 				'title'   => 'Campañas UTM',
-				'columns' => array( array( 'key' => 'campaign', 'label' => 'Campaña' ), array( 'key' => 'source', 'label' => 'Fuente' ), array( 'key' => 'medium', 'label' => 'Medio' ), array( 'key' => 'sessions', 'label' => 'Sesiones', 'align' => 'right', 'format' => 'int' ) ),
-				'rows'    => $rows,
+				'columns' => array( array( 'key' => 'label', 'label' => 'Campaña' ), array( 'key' => 'sessions', 'label' => 'Sesiones', 'align' => 'right', 'format' => 'int' ), array( 'key' => 'conversions', 'label' => 'Conversiones', 'align' => 'right', 'format' => 'int' ) ),
+				'rows'    => array_slice( $camps, 0, 25 ),
 			),
 		);
 	}
 
 	public static function forms( array $ctx ): array {
-		[ $ids, $meta ] = self::base( $ctx );
-		if ( ! $ids ) {
-			return $meta;
+		[ $ov, $notes ] = self::each( $ctx, 'overview', self::q( $ctx ) );
+		if ( ! $ov ) {
+			return self::empty_result( $ctx, $notes );
 		}
-		$fc    = R::forms_count( $ids, $ctx['from'], $ctx['to'] );
-		$fp    = $ctx['compare'] ? R::forms_count( $ids, $ctx['prev_from'], $ctx['prev_to'] ) : null;
-		$tt    = R::traffic_totals( $ids, $ctx['from'], $ctx['to'] );
-		$conv  = $tt['sessions'] ? round( $fc / $tt['sessions'] * 100, 2 ) : null;
-		$daily = R::forms_daily( $ids, $ctx['from'], $ctx['to'] );
-		$byc   = R::forms_by( 'utm_campaign', $ids, $ctx['from'], $ctx['to'] );
-		$camp  = array_sum( array_map( static fn( $r ) => '' === $r['k'] ? 0 : $r['v'], $byc ) );
-		$byf   = R::forms_by( 'form_title', $ids, $ctx['from'], $ctx['to'] );
-		$rows  = array();
-		foreach ( $byf as $r ) {
-			$rows[] = array( 'dim' => 'Formulario', 'k' => $r['k'] ?: '(sin título)', 'v' => $r['v'] );
+		[ $c, $p ] = self::totals( $ov, array( 'sessions', 'conversions', 'value' ) );
+		$rate      = $c['sessions'] ? round( $c['conversions'] / $c['sessions'] * 100, 2 ) : null;
+		$prate     = $p && $p['sessions'] ? round( $p['conversions'] / $p['sessions'] * 100, 2 ) : null;
+		$leads     = null;
+		$rows      = array();
+		foreach ( $ov as $r ) {
+			$cur = (array) ( $r['data']['current'] ?? array() );
+			$l   = $r['data']['leads'] ?? null;
+			if ( null !== $l ) {
+				$leads = (int) $leads + (int) $l;
+			}
+			$rows[] = array( 'site' => $r['name'], 'conversions' => (int) ( $cur['conversions'] ?? 0 ), 'conv_rate' => $cur['conv_rate'] ?? null, 'value' => (float) ( $cur['value'] ?? 0 ), 'leads' => null === $l ? '—' : (int) $l );
 		}
-		foreach ( $byc as $r ) {
-			$rows[] = array( 'dim' => 'Campaña', 'k' => $r['k'] ?: '(sin campaña)', 'v' => $r['v'] );
-		}
-		return $meta + array(
-			'kpis'  => array(
-				S::kpi( 'forms', 'Formularios enviados', $fc, 'int', null === $fp ? null : S::delta( $fc, $fp ) ),
-				S::kpi( 'conversion', 'Tasa de conversión', $conv, 'pct2', null, null === $conv ? 'unavailable' : 'estimate', 'Envíos / sesiones del período.' ),
-				S::kpi( 'campaign_forms', 'Con campaña UTM', $camp ),
+		usort( $rows, static fn( $a, $b ) => $b['conversions'] <=> $a['conversions'] );
+		return array(
+			'status' => $notes ? 'partial' : 'real',
+			'as_of'  => gmdate( 'c' ),
+			'notes'  => $notes,
+			'kpis'   => array(
+				S::kpi( 'conversions', 'Conversiones', (int) $c['conversions'], 'int', $p ? S::delta( $c['conversions'], $p['conversions'] ) : null ),
+				S::kpi( 'conv_rate', 'Tasa de conversión', $rate, 'pct', null !== $rate && null !== $prate ? S::delta( $rate, $prate ) : null ),
+				S::kpi( 'value', 'Valor', round( $c['value'], 2 ), 'money', $p ? S::delta( $c['value'], $p['value'] ) : null ),
+				null === $leads ? S::kpi( 'leads', 'Leads', null, 'int', null, 'unavailable', 'Los sitios no comparten leads con DATA-VIEWER.' ) : S::kpi( 'leads', 'Leads', $leads ),
 			),
-			'chart' => array( 'type' => 'columns', 'title' => 'Envíos por día', 'labels' => array_column( $daily, 'day' ), 'series' => array( array( 'name' => 'Envíos', 'values' => array_column( $daily, 'v' ) ) ) ),
-			'table' => array(
-				'title'   => 'Envíos por formulario y por campaña',
-				'columns' => array( array( 'key' => 'dim', 'label' => 'Dimensión' ), array( 'key' => 'k', 'label' => 'Valor' ), array( 'key' => 'v', 'label' => 'Envíos', 'align' => 'right', 'format' => 'int' ) ),
+			'chart'  => $rows ? array( 'type' => 'bars', 'title' => 'Conversiones por sitio', 'labels' => array_column( array_slice( $rows, 0, 10 ), 'site' ), 'series' => array( array( 'name' => 'Conversiones', 'values' => array_column( array_slice( $rows, 0, 10 ), 'conversions' ) ) ) ) : null,
+			'table'  => array(
+				'title'   => 'Por sitio',
+				'columns' => array( array( 'key' => 'site', 'label' => 'Sitio' ), array( 'key' => 'conversions', 'label' => 'Conversiones', 'align' => 'right', 'format' => 'int' ), array( 'key' => 'conv_rate', 'label' => 'Tasa', 'align' => 'right', 'format' => 'pct' ), array( 'key' => 'value', 'label' => 'Valor', 'align' => 'right', 'format' => 'money' ), array( 'key' => 'leads', 'label' => 'Leads', 'align' => 'right' ) ),
 				'rows'    => $rows,
-			),
-		);
-	}
-
-	public static function activity( array $ctx ): array {
-		[ $ids, $meta ] = self::base( $ctx );
-		if ( ! $ids ) {
-			return $meta;
-		}
-		$a = R::activity( $ids, $ctx['from'], $ctx['to'] );
-		return $meta + array(
-			'kpis'  => array(
-				S::kpi( 'logins', 'Accesos', $a['logins'] ),
-				S::kpi( 'failed', 'Intentos fallidos', $a['failed'], 'int', null, 'real', '', true ),
-				S::kpi( 'changes', 'Cambios', $a['changes'] ),
-				S::kpi( 'critical', 'Eventos críticos', $a['critical'], 'int', null, 'real', '', true ),
-			),
-			'table' => array(
-				'title'   => 'Acciones registradas',
-				'columns' => array( array( 'key' => 'k', 'label' => 'Acción' ), array( 'key' => 'v', 'label' => 'Eventos', 'align' => 'right', 'format' => 'int' ) ),
-				'rows'    => $a['by_action'],
 			),
 		);
 	}

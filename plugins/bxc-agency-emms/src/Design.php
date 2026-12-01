@@ -134,7 +134,6 @@ final class Design {
 			case 'image':
 				return $out + array(
 					'src'         => esc_url_raw( trim( (string) ( $b['src'] ?? '' ) ), array( 'http', 'https' ) ),
-					'asset_id'    => absint( $b['asset_id'] ?? 0 ),
 					'width'       => self::int( $b['width'] ?? 0, 0, 800, 0 ),
 					'height'      => self::int( $b['height'] ?? 0, 0, 2000, 0 ),
 					'alt'         => mb_substr( sanitize_text_field( (string) ( $b['alt'] ?? '' ) ), 0, 250 ),

@@ -1,4 +1,4 @@
-# BXC Agency QR-CARD 1.0.0
+# BXC Agency QR-CARD 1.1.0
 
 Tarjetas digitales de presentación con QR vCard y página pública personal. Módulo de **BXC Agency Suite**; requiere BXC Agency Core.
 
@@ -8,7 +8,7 @@ Tarjetas digitales de presentación con QR vCard y página pública personal. M�
 
 ## Instalación
 1. Instalar y activar primero **BXC Agency Core 1.1.0** y **BXC Agency QR**.
-2. Plugins → Añadir nuevo → Subir plugin → `bxc-agency-qr-card-1.0.0.zip` → Activar.
+2. Plugins → Añadir nuevo → Subir plugin → `bxc-agency-qr-card-1.1.0.zip` → Activar.
 3. Abrir `/bxc-agency/qrcard`. Las capacidades (`bxc_qrcard_view`, `bxc_qrcard_edit`, `bxc_qrcard_delete`) se conceden a los roles Administrador y Developer. Otros usuarios: rol Developer, o asignar esas capacidades con un gestor de roles; el acceso a la suite se controla en *Configuración → Acceso de usuarios*.
 
 ## Actualización
@@ -18,7 +18,7 @@ Subir el ZIP nuevo y aceptar *Reemplazar la versión actual*. Los datos se conse
 Desactivar no borra datos. Al **borrar** el plugin, los datos solo se eliminan si la opción `bxc_qrcard_delete_data` vale `1` (`wp option update bxc_qrcard_delete_data 1`).
 
 ## Funciones
-- Tarjetas (CPT `bxc_qrcard`): nombre, cargo, empresa, teléfonos, email, web, dirección, redes (WhatsApp → `wa.me`), descripción, foto y logotipo (ASSETS o propio).
+- Tarjetas (CPT `bxc_qrcard`): nombre, cargo, empresa, teléfonos, email, web, dirección, redes (WhatsApp → `wa.me`), descripción, foto y logotipo (subidos al módulo).
 - QR con **vCard 3.0 completa**: se guarda en contactos sin conexión a internet.
 - Página pública personal sin JavaScript, CSP estricta, 4 diseños y color de acento; botones llamar, email, web, "Agregar a contactos", compartir por WhatsApp/email.
 - Descargas SVG, PNG, VCF (con foto) y ZIP (QR, VCF, foto, logotipo, información).
@@ -36,7 +36,7 @@ Rutas estándar `/qrcard/items` (listar, crear, ver, editar, eliminar, duplicar,
 | POST | `/qrcard/items/{id}/validate` | edit |
 
 ## Pruebas
-`wp eval-file wp-content/plugins/bxc-agency-qr-card/tests/integration.php` (usuario administrador `admin`; crea datos de prueba con sufijo aleatorio). Las secciones que dependen de otros módulos (CAMPAIGNS, ASSETS) asumen que están activos. Resultado de esta versión: `tests/RESULTS.md`.
+`wp eval-file wp-content/plugins/bxc-agency-qr-card/tests/integration.php` (usuario administrador `admin`; crea datos de prueba con sufijo aleatorio).  Resultado de esta versión: `tests/RESULTS.md`.
 
 ## Limitaciones conocidas
 - Con todos los datos, el QR vCard es denso (versión 15–16): imprimir a 3 cm o más.

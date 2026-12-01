@@ -14,10 +14,9 @@ final class EventBus {
 		'relation.created', 'relation.deleted',
 		'media.created', 'media.deleted',
 		'notification.created',
-		'campaign.created', 'campaign.finished',
 		'emailing.created', 'qr.created', 'url.created', 'qrcard.created',
 		'monitor.down', 'monitor.recovered',
-		'report.created', 'report.generated', 'task.created', 'task.completed', 'asset.created',
+		'report.created', 'report.generated',
 	);
 
 	public static function hook_name( string $event ): string {

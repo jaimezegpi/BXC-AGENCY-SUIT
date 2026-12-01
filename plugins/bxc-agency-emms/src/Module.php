@@ -38,7 +38,6 @@ final class Module {
 						'general_url'      => array( 'type' => 'string', 'max' => 2000, 'sanitize' => static fn( $v ) => mb_substr( trim( wp_strip_all_tags( (string) $v ) ), 0, 2000 ) ),
 						'utm'              => array( 'type' => 'json', 'sanitize' => array( UrlEngine::class, 'sanitize_utm' ) ),
 						'custom_params'    => array( 'type' => 'json', 'sanitize' => array( UrlEngine::class, 'sanitize_custom' ) ),
-						'inherit_campaign' => array( 'type' => 'bool', 'default' => true ),
 						'final_url'        => array( 'type' => 'string', 'max' => 4000 ),
 						'design'           => array( 'type' => 'json', 'sanitize' => array( Design::class, 'sanitize' ) ),
 						'validation'       => array( 'type' => 'json' ),
@@ -119,7 +118,7 @@ final class Module {
 		$final = '';
 		$uw    = array();
 		if ( '' !== trim( (string) $d['general_url'] ) ) {
-			$res = bxc_core_service( 'utm' )->compose( (string) $d['general_url'], (array) $d['utm'], (array) $d['custom_params'], (int) $d['campaign_id'], (bool) $d['inherit_campaign'] );
+			$res = bxc_core_service( 'utm' )->compose( (string) $d['general_url'], (array) $d['utm'], (array) $d['custom_params'] );
 			if ( is_wp_error( $res ) ) {
 				$res->add_data( array( 'status' => 400, 'field' => 'general_url' ) );
 				return $res;
@@ -129,14 +128,12 @@ final class Module {
 		}
 		$eng  = new Engine(
 			array(
-				'general'     => $final,
-				'utm'         => (array) $d['utm'],
-				'custom'      => (array) $d['custom_params'],
-				'campaign_id' => (int) $d['campaign_id'],
-				'inherit'     => (bool) $d['inherit_campaign'],
-				'title'       => (string) ( $d['subject'] ?: $d['name'] ),
-				'preheader'   => (string) $d['preheader'],
-				'preview'     => $preview,
+				'general'   => $final,
+				'utm'       => (array) $d['utm'],
+				'custom'    => (array) $d['custom_params'],
+				'title'     => (string) ( $d['subject'] ?: $d['name'] ),
+				'preheader' => (string) $d['preheader'],
+				'preview'   => $preview,
 			)
 		);
 		$html = $eng->render( Design::sanitize( $d['design'] ) );
@@ -163,15 +160,6 @@ final class Module {
 			clean_post_cache( $id );
 		}
 		update_post_meta( $id, '_bxc_emms_valid', $rec['validation']['state'] ?? 'invalid' );
-		$assets = array();
-		foreach ( Design::blocks( $rec['design'] ) as $bl ) {
-			if ( 'image' === $bl['type'] && $bl['asset_id'] ) {
-				$assets[] = (int) $bl['asset_id'];
-			}
-		}
-		if ( bxc_core()->modules()->is_active( 'assets' ) ) {
-			bxc_core_service( 'assets.service' )->sync_usage( self::ID, $id, $assets );
-		}
 		if ( $new || ! $prev || wp_json_encode( $prev['design'] ) !== wp_json_encode( $rec['design'] ) || ! get_post_meta( $id, '_bxc_emms_thumb', true ) ) {
 			bxc_core_service( 'emms.service' )->refresh_thumbnail( $id, $rec );
 		}

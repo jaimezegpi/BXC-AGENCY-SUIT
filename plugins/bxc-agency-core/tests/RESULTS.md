@@ -1,13 +1,12 @@
-# Resultado de pruebas — bxc-agency-core 1.3.0
+# Resultado de pruebas — bxc-agency-core 1.5.0
 
-- Fecha: 2026-11-29
-- Entorno: WordPress 6.8.3 · PHP 8.3.6 · MariaDB 10.11.14
-- Instalación limpia (WordPress nuevo, enlaces permanentes /%postname%/): 12 plugins desde ZIP (Etapa 2 1.0.0, Core 1.3.0, TIMEUP 1.0.1, DATA-VIEWER 1.0.1, DATA-LINK 1.0.0, REPORTS 1.0.0)
-- Actualización desde ZIP sobre el sitio de la Etapa 3 con datos (Core 1.2.0 → 1.3.0, TIMEUP y DATA-VIEWER 1.0.0 → 1.0.1, REPORTS 1.0.0 nuevo; 73 registros conservados)
+- Fecha: 2026-12-01
+- Entorno: WordPress 6.4.3 · PHP 8.3.6 · MariaDB 10.11.14 · entorno de pruebas aislado con dos sitios: A (Core 1.5.0 + todos los módulos) y B (STATS 2.2.0 sin Core, accesible por HTTP en 127.0.0.1:8082)
+- Ejecutado dos veces seguidas sobre la misma base (idempotencia): resultados idénticos.
 
+## Core (integration.php)
 - Comando: `wp eval-file wp-content/plugins/bxc-agency-core/tests/integration.php`
-- **Instalación limpia: 146 correctas, 0 fallidas** (2.ª ejecución, idempotencia: 146 correctas, 0 fallidas)
-- **Actualización: 146 correctas, 0 fallidas**
+- **Resultado: 146 correctas, 0 fallidas** (2.ª ejecución: 146 correctas, 0 fallidas)
 
 ```
 1. Instalación, rol y capacidades
@@ -135,7 +134,7 @@
 11. Dashboard y configuración
   ✓ Tarjeta de aplicación con conteo y estado
   ✓ Indicador global alimentado por módulo
-  ✓ Indicador de TASKS con módulo activo: disponible
+  ✓ Sin indicadores de módulos retirados (campañas, tareas, recursos)
   ✓ Indicadores disponibles solo si su módulo está activo
   ✓ Resumen cacheado (transient)
   ✓ Configuración restringida a bxc_manage_settings (developer sí)
@@ -185,66 +184,64 @@
 Resultado: 146 correctas, 0 fallidas
 ```
 
-## Pruebas cruzadas entre módulos (12 plugins activos)
-
+## Pruebas cruzadas (cross-modules.php)
 - Comando: `wp eval-file wp-content/plugins/bxc-agency-core/tests/cross-modules.php`
-- **Instalación limpia: 42 correctas, 0 fallidas** (2.ª ejecución, idempotencia: 42 correctas, 0 fallidas)
-- **Actualización: 42 correctas, 0 fallidas**
+- **Resultado: 40 correctas, 0 fallidas** (2.ª ejecución: 40 correctas, 0 fallidas)
 
 ```
-Módulos activos: campaigns, assets, tasks, url, qr, qrcard, emms, timeup, dataviewer, reports
+Módulos activos: url, qr, qrcard, emms, timeup, stats, dataviewer, reports
 
-1. Campaña como eje: herencia de UTM y agrupación
-  ✓ Campaña creada
-  ✓ URL hereda UTM de campaña
-  ✓ QR hereda UTM de campaña (UTM propia prevalece)
-  ✓ Emailing hereda UTM de campaña en URL general y botón
-  ✓ Dashboard de campaña agrupa url
-  ✓ Dashboard de campaña agrupa qr
-  ✓ Dashboard de campaña agrupa emms
-  ✓ QR ligado a URL se actualiza al cambiar la URL
-  ✓ Al eliminar la URL, el QR conserva el destino como URL directa
-  ✓ Tarea con origen en un emailing
-  ✓ Dashboard de campaña cuenta la tarea
+1. Módulos retirados en 1.5.0 (CAMPAIGNS, ASSETS, TASKS, DATA-LINK)
+  ✓ Módulo campaigns no registrado
+  ✓ Módulo assets no registrado
+  ✓ Módulo tasks no registrado
+  ✓ Módulo datalink no registrado
+  ✓ Plugin retirado aún activo: no se carga y avisa (incompatible)
+  ✓ Rutas REST de campañas y tareas inexistentes → 404
+  ✓ URL: UTM propios en la URL final y sin campo de campaña
+  ✓ Sin eventos campaign.*, task.* ni asset.*
 
-2. Recursos compartidos (ASSETS)
-  ✓ Un recurso registra el uso de cada módulo
-  ✓ Eliminar recurso en uso → 409 con detalle
-  ✓ Eliminar los registros libera todos los usos
-  ✓ Recurso sin uso se elimina → 200
+2. Imágenes sin la biblioteca ASSETS
+  ✓ EMMS usa la URL pública de la imagen (asset_id se ignora)
+  ✓ QR: logo_asset_id retirado se descarta
 
 3. Resumen global y menú
   ✓ Dashboard global → 200
   ✓ Indicadores coherentes con los módulos activos
   ✓ Cada módulo activo entrega la métrica de su indicador global
-  ✓ Módulo campaigns registrado con versión y núcleo compatible
-  ✓ Módulo assets registrado con versión y núcleo compatible
-  ✓ Módulo tasks registrado con versión y núcleo compatible
   ✓ Módulo url registrado con versión y núcleo compatible
   ✓ Módulo qr registrado con versión y núcleo compatible
   ✓ Módulo qrcard registrado con versión y núcleo compatible
   ✓ Módulo emms registrado con versión y núcleo compatible
   ✓ Módulo timeup registrado con versión y núcleo compatible
+  ✓ Módulo stats registrado con versión y núcleo compatible
   ✓ Módulo dataviewer registrado con versión y núcleo compatible
   ✓ Módulo reports registrado con versión y núcleo compatible
   ✓ QR-CARD declara dependencia de QR
 
 4. Monitoreo y datos de clientes (paso 3)
-  ✓ Monitor vinculado a cliente y campaña
+  ✓ Monitor vinculado a cliente (sin campaña)
   ✓ Sitio caído cuenta en el indicador global
   ✓ Incidente abierto
-  ✓ Incidente → tarea en TASKS con cliente, campaña y origen
+  ✓ Acción «tarea» del incidente retirada → 404
   ✓ Indicador "Sitios caídos" en el dashboard global
-  ✓ Indicador "Formularios (30 d)" en el dashboard global
+  ✓ Indicador "Sesiones de sitios conectados" en el dashboard global
   ✓ DATA-VIEWER filtra el panel por cliente
+  ✓ DATA-VIEWER conecta el STATS local
+  ✓ Vista de DATA-VIEWER = API de STATS (overview)
+  ✓ Metadatos en solo lectura (sin edición ni envíos)
+  ✓ Comprobación guarda el resumen de 30 días
+  ✓ Panel del cliente con 1 sitio conectado
+  ✓ Fuente de REPORTS «dataviewer.traffic» sobre STATS
 
 5. Informes (paso 4)
-  ✓ Informe de campaña creado con secciones de varios módulos
+  ✓ Informe «Campañas UTM» creado con secciones de varios módulos
   ✓ Generación con datos de todos los módulos activos → PDF
   ✓ Evento global report.generated
-  ✓ El panel de la campaña lista el informe
   ✓ Indicador "Informes (30 días)" en el dashboard global
   ✓ Al eliminar el informe se eliminan sus versiones
 
-Resultado: 42 correctas, 0 fallidas
+Resultado: 40 correctas, 0 fallidas
 ```
+
+Comprobación manual adicional: con CAMPAIGNS, ASSETS y TASKS 1.0.0 todavía activos, el Core 1.5.0 no los carga, muestra el aviso de retiro en el escritorio y la suite funciona (dashboard, EMMS, QR, URL, REPORTS sin errores).

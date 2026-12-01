@@ -8,7 +8,7 @@
 	const add = ( el, ...kids ) => { kids.filter( ( k ) => k !== null && k !== undefined && k !== false ).forEach( ( k ) => el.append( k ) ); return el; };
 	const imgUrl = ( id, q = {} ) => B.restUrl( 'qr/items/' + id + '/image', q );
 
-	const DEFAULT_STYLE = { fg: '#111827', bg: '#ffffff', transparent: false, gradient: 'none', gradient_to: '#2563eb', gradient_angle: 45, module: 'square', eye_frame: 'square', eye_ball: 'square', eye_color: '', logo_asset_id: 0, logo_media_id: 0, logo_size: 0.2, margin: 4 };
+	const DEFAULT_STYLE = { fg: '#111827', bg: '#ffffff', transparent: false, gradient: 'none', gradient_to: '#2563eb', gradient_angle: 45, module: 'square', eye_frame: 'square', eye_ball: 'square', eye_color: '', logo_media_id: 0, logo_size: 0.2, margin: 4 };
 	const PRESETS = [
 		{ id: 'classic', label: 'Clásico', style: {} },
 		{ id: 'colors', label: 'Colores', style: { fg: '#1d4ed8', eye_color: '#0f172a' } },
@@ -21,11 +21,9 @@
 	// Preajuste para "Generar QR" desde otros módulos.
 	let pending = null;
 	B.registerRecordAction( ( module, record ) => {
-		if ( ! canEdit() || ! [ 'url', 'campaigns' ].includes( module ) ) return null;
+		if ( ! canEdit() || module !== 'url' ) return null;
 		return h( 'button', { class: 'bxc-btn bxc-btn--secondary', type: 'button', onclick: () => {
-			pending = module === 'url'
-				? { name: 'QR · ' + record.name, content_type: 'url_record', url_id: record.id, client_id: record.client_id || 0, campaign_id: record.campaign_id || 0 }
-				: { name: 'QR · ' + record.name, campaign_id: record.id, client_id: record.client_id || 0 };
+			pending = { name: 'QR · ' + record.name, content_type: 'url_record', url_id: record.id, client_id: record.client_id || 0 };
 			B.navigate( 'qr/new' );
 		} }, icon( 'qr', 16 ), 'Generar QR' );
 	} );
@@ -72,7 +70,7 @@
 
 	async function form( ctx, q ) {
 		const isNew = ! q;
-		q = q || Object.assign( { name: '', content_type: 'url', destination: '', utm: {}, custom_params: [], inherit_campaign: true, url_id: 0, payload: {}, style: Object.assign( {}, DEFAULT_STYLE ), size: 1024, ecc: 'M', export_format: 'both', client_id: 0, campaign_id: 0, tags: [], notes: '' }, pending || {} );
+		q = q || Object.assign( { name: '', content_type: 'url', destination: '', utm: {}, custom_params: [], url_id: 0, payload: {}, style: Object.assign( {}, DEFAULT_STYLE ), size: 1024, ecc: 'M', export_format: 'both', client_id: 0, tags: [], notes: '' }, pending || {} );
 		pending = null;
 		const style = Object.assign( {}, DEFAULT_STYLE, q.style || {} );
 		let logoInfo = style.logo_media_id ? { label: 'Logotipo actual' } : null;
@@ -80,10 +78,9 @@
 		const err = h( 'div' );
 
 		// --- Datos generales
-		const campPicker = B.recordPicker( { module: 'campaigns', name: 'campaign_id', value: q.campaign_id, label: 'Campaña (opcional)', emptyLabel: '— Sin campaña —' } );
 		const meta = h( 'div', { class: 'bxc-form-grid' },
 			B.field( { label: 'Nombre', name: 'name', value: q.name, required: true, span: true } ),
-			B.clientPicker( { value: q.client_id } ), campPicker,
+			B.clientPicker( { value: q.client_id } ),
 			B.field( { label: 'Etiquetas', name: 'tags', value: ( q.tags || [] ).join( ', ' ), help: 'Separadas por coma.' } ),
 			B.field( { label: 'Notas', name: 'notes', type: 'textarea', value: q.notes, span: true } ) );
 
@@ -91,7 +88,7 @@
 		const typeOpts = Object.assign( {}, TYPES );
 		if ( ! B.moduleActive( 'url' ) ) delete typeOpts.url_record;
 		const typeSel = sel( 'Tipo de contenido', 'content_type', q.content_type, typeOpts );
-		const utm = B.utmEditor( { url: q.destination, utm: q.utm, custom: q.custom_params, inherit: q.inherit_campaign, campaignId: q.campaign_id, urlLabel: 'URL de destino' } );
+		const utm = B.utmEditor( { url: q.destination, utm: q.utm, custom: q.custom_params, urlLabel: 'URL de destino' } );
 		const urlPick = B.moduleActive( 'url' ) ? B.recordPicker( { module: 'url', name: 'url_id', value: q.url_id, label: 'URL marcada', emptyLabel: '— Seleccione —' } ) : null;
 		const pf = ( label, name, type = 'text', extra = {} ) => B.field( Object.assign( { label, name, type, value: pay[ name ] }, extra ) );
 		const panels = {
@@ -133,7 +130,7 @@
 			B.clear( logoBox );
 			if ( logoInfo ) {
 				add( logoBox, h( 'span', { class: 'bxc-badge' }, icon( 'image', 12 ), ' ', logoInfo.label ), h( 'label', { class: 'bxc-small bxc-row', style: { gap: '6px' } }, 'Tamaño', logoSize ),
-					h( 'button', { class: 'bxc-btn bxc-btn--ghost bxc-btn--sm', type: 'button', onclick: () => { style.logo_asset_id = 0; style.logo_media_id = 0; logoInfo = null; renderLogo(); refresh(); } }, icon( 'x', 14 ), 'Quitar' ) );
+					h( 'button', { class: 'bxc-btn bxc-btn--ghost bxc-btn--sm', type: 'button', onclick: () => { style.logo_media_id = 0; logoInfo = null; renderLogo(); refresh(); } }, icon( 'x', 14 ), 'Quitar' ) );
 			} else {
 				const file = h( 'input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif', hidden: true } );
 				file.onchange = async () => {
@@ -142,19 +139,10 @@
 					fd.append( 'file', file.files[ 0 ] );
 					try {
 						const r = await api( 'qr/logo', { method: 'POST', body: fd } );
-						style.logo_media_id = r.media_id; style.logo_asset_id = 0; logoInfo = { label: r.title };
+						style.logo_media_id = r.media_id; logoInfo = { label: r.title };
 						renderLogo(); refresh();
 					} catch ( e ) { B.errorToast( e ); }
 				};
-				if ( B.moduleActive( 'assets' ) ) {
-					logoBox.append( h( 'button', { class: 'bxc-btn bxc-btn--secondary bxc-btn--sm', type: 'button', onclick: async () => {
-						const a = await B.pickAsset( { kind: 'visual', title: 'Seleccionar logotipo' } );
-						if ( ! a ) return;
-						if ( a.mime === 'image/svg+xml' ) { B.toast( 'Use un logotipo PNG, JPG o WebP (los SVG no se incrustan en el PNG).', 'warning' ); return; }
-						style.logo_asset_id = a.asset_id; style.logo_media_id = 0; logoInfo = { label: a.name || 'Recurso' };
-						renderLogo(); refresh();
-					} }, icon( 'image', 14 ), 'Elegir de Recursos' ) );
-				}
 				logoBox.append( file, h( 'button', { class: 'bxc-btn bxc-btn--secondary bxc-btn--sm', type: 'button', onclick: () => file.click() }, icon( 'upload', 14 ), 'Subir imagen' ) );
 			}
 		}
@@ -191,8 +179,8 @@
 			const p = B.formData( panels[ ct ] || h( 'div' ) );
 			const o = B.formData( output );
 			return {
-				name: d.name, client_id: Number( d.client_id ) || 0, campaign_id: d.campaign_id !== undefined ? Number( d.campaign_id ) || 0 : q.campaign_id, tags: d.tags, notes: d.notes,
-				content_type: ct, destination: v.url, utm: v.utm, custom_params: v.custom, inherit_campaign: v.inherit,
+				name: d.name, client_id: Number( d.client_id ) || 0, tags: d.tags, notes: d.notes,
+				content_type: ct, destination: v.url, utm: v.utm, custom_params: v.custom,
 				url_id: ct === 'url_record' ? Number( p.url_id ) || 0 : 0,
 				payload: Object.assign( {}, pay, ct === 'url' || ct === 'url_record' ? {} : p ),
 				style: cur(), ecc: o.ecc, size: Number( o.size ), export_format: o.export_format,
@@ -240,7 +228,6 @@
 		f.addEventListener( 'change', ( e ) => {
 			if ( e.target.name === 'content_type' ) showPanel();
 			if ( e.target.name === 'gradient' ) syncGradient();
-			if ( e.target.name === 'campaign_id' ) utm.setCampaign( e.target.value );
 			refresh();
 		} );
 		f.addEventListener( 'submit', ( e ) => {
@@ -279,7 +266,7 @@
 		}
 		if ( B.can( 'bxc_qr_delete' ) ) more.push( 'sep', { label: 'Eliminar', icon: 'trash', danger: true, onClick: async () => { if ( ! await B.confirm( { title: 'Eliminar código QR', message: '"' + q.name + '" se eliminará definitivamente. Los códigos ya impresos seguirán apuntando a su destino.', confirmLabel: 'Eliminar', danger: true } ) ) return; try { await api( 'qr/items/' + q.id, { method: 'DELETE' } ); B.navigate( 'qr' ); } catch ( e ) { B.errorToast( e ); } } } );
 		if ( more.length ) actions.push( B.dropdown( { iconName: 'menu', ariaLabel: 'Más acciones', items: more, btnClass: 'bxc-btn bxc-btn--secondary bxc-btn--icon' } ) );
-		el.appendChild( B.pageHead( { title: q.name, subtitle: [ q.content_label, q.client_name, q.campaign_name, q.status === 'archived' ? 'Archivado' : '' ].filter( Boolean ).join( ' · ' ), breadcrumb: [ { label: 'Códigos QR', route: 'qr' }, { label: q.name } ], actions } ) );
+		el.appendChild( B.pageHead( { title: q.name, subtitle: [ q.content_label, q.client_name, q.status === 'archived' ? 'Archivado' : '' ].filter( Boolean ).join( ' · ' ), breadcrumb: [ { label: 'Códigos QR', route: 'qr' }, { label: q.name } ], actions } ) );
 
 		const img = h( 'img', { class: 'bxq-big', src: imgUrl( q.id, { v: q.updated_at } ), alt: 'Código QR ' + q.name } );
 		const fmtBtns = [];

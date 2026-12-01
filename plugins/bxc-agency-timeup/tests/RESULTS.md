@@ -1,13 +1,12 @@
-# Resultado de pruebas — bxc-agency-timeup 1.0.1
+# Resultado de pruebas — bxc-agency-timeup 1.1.0
 
-- Fecha: 2026-11-29
-- Entorno: WordPress 6.8.3 · PHP 8.3.6 · MariaDB 10.11.14
-- Instalación limpia (WordPress nuevo, enlaces permanentes /%postname%/): 12 plugins desde ZIP (Etapa 2 1.0.0, Core 1.3.0, TIMEUP 1.0.1, DATA-VIEWER 1.0.1, DATA-LINK 1.0.0, REPORTS 1.0.0)
-- Actualización desde ZIP sobre el sitio de la Etapa 3 con datos (Core 1.2.0 → 1.3.0, TIMEUP y DATA-VIEWER 1.0.0 → 1.0.1, REPORTS 1.0.0 nuevo; 73 registros conservados)
+- Fecha: 2026-12-01
+- Entorno: WordPress 6.4.3 · PHP 8.3.6 · MariaDB 10.11.14 · entorno de pruebas aislado con dos sitios: A (Core 1.5.0 + todos los módulos) y B (STATS 2.2.0 sin Core, accesible por HTTP en 127.0.0.1:8082)
+- Ejecutado dos veces seguidas sobre la misma base (idempotencia): resultados idénticos.
 
+## Integración (sitio A)
 - Comando: `wp eval-file wp-content/plugins/bxc-agency-timeup/tests/integration.php`
-- **Instalación limpia: 137 correctas, 0 fallidas** (2.ª ejecución, idempotencia: 137 correctas, 0 fallidas)
-- **Actualización: 137 correctas, 0 fallidas**
+- **Resultado: 136 correctas, 0 fallidas** (2.ª ejecución: 136 correctas, 0 fallidas)
 
 ```
 1. Validación y seguridad (SSRF)
@@ -145,8 +144,7 @@
   ✓ Eventos filtrados por tipo
   ✓ Incidentes filtrados con nombre del monitor
   ✓ Monitor inexistente → 404
-  ✓ Crear tarea desde incidente (TASKS) → prioridad urgente y origen
-  ✓ Segunda tarea para el mismo incidente → 409
+  ✓ Acción «task» retirada → 404
   ✓ Cerrar incidente manualmente → 200
   ✓ Cerrar incidente ya resuelto → 409
   ✓ Indicadores para el Dashboard (sitios, caídos, alertas críticas)
@@ -165,5 +163,5 @@
   ✓ Eliminar monitor → 200
   ✓ Elimina historial, incidentes, eventos y agregados
 
-Resultado: 137 correctas, 0 fallidas
+Resultado: 136 correctas, 0 fallidas
 ```

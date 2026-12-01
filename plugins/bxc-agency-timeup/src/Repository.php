@@ -246,7 +246,6 @@ final class Repository {
 			'occurrences'  => (int) $r['occurrences'],
 			'notify_count' => (int) $r['notify_count'],
 			'acknowledged' => (int) $r['acknowledged_by'] > 0,
-			'task_id'      => (int) $r['task_id'],
 		);
 	}
 

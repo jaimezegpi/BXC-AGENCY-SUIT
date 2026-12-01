@@ -45,6 +45,7 @@ final class Module {
 			add_action( 'rest_api_init', static fn() => ( new Rest() )->register() );
 			self::start();
 		}
+		Remote::boot();
 		if ( is_admin() ) {
 			Admin::boot();
 		}
@@ -83,7 +84,7 @@ final class Module {
 				),
 				'summary'       => array( self::class, 'summary' ),
 				'resolver'      => static fn( array $ids ) => Events::type()->resolve( $ids, 'stats/events' ),
-				'assets'        => array( 'script' => BXC_STATS_URL . 'assets/stats.js', 'style' => BXC_STATS_URL . 'assets/stats.css' ),
+				'assets'        => array( 'lib' => BXC_STATS_URL . 'assets/stats-ui.js', 'script' => BXC_STATS_URL . 'assets/stats.js', 'style' => BXC_STATS_URL . 'assets/stats.css' ),
 			)
 		);
 	}

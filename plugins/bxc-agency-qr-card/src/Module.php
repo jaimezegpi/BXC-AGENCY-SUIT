@@ -51,9 +51,7 @@ final class Module {
 						'country'        => $s( 80 ),
 						'socials'        => array( 'type' => 'json', 'sanitize' => array( self::class, 'sanitize_socials' ) ),
 						'about'          => array( 'type' => 'text', 'max' => 600 ),
-						'photo_asset_id' => array( 'type' => 'int' ),
 						'photo_media_id' => array( 'type' => 'int' ),
-						'logo_asset_id'  => array( 'type' => 'int' ),
 						'logo_media_id'  => array( 'type' => 'int' ),
 						'design'         => array( 'type' => 'enum', 'options' => self::DESIGNS, 'default' => 'classic' ),
 						'accent'         => array( 'type' => 'color', 'default' => '#2563eb' ),
@@ -144,7 +142,7 @@ final class Module {
 
 	/** Estilo del QR de la tarjeta: los del motor QR, sin logotipo (la vCard ya es densa). */
 	public static function sanitize_qr_style( mixed $v ): array {
-		return array_merge( Renderer::normalize_style( $v ), array( 'logo_asset_id' => 0, 'logo_media_id' => 0 ) );
+		return array_merge( Renderer::normalize_style( $v ), array( 'logo_media_id' => 0 ) );
 	}
 
 	public static function format( array $rec ): array {
@@ -156,29 +154,16 @@ final class Module {
 		return $rec;
 	}
 
-	/** Foto/logotipo: recurso de ASSETS o imagen propia del módulo; siempre ráster. */
+	/** Foto/logotipo: imagen propia del módulo (o de la antigua biblioteca ASSETS, en tarjetas anteriores a 1.1.0); siempre ráster. */
 	private static function resolve_image( array $d, string $kind ): array|\WP_Error {
-		$asset = (int) $d[ $kind . '_asset_id' ];
 		$media = (int) $d[ $kind . '_media_id' ];
 		$label = 'photo' === $kind ? 'La fotografía' : 'El logotipo';
-		if ( $asset ) {
-			if ( ! bxc_core()->modules()->is_active( 'assets' ) ) {
-				return new \WP_Error( 'bxc_qrcard_image', 'BXC ASSETS no está activo.', array( 'status' => 400, 'field' => $kind ) );
-			}
-			$a = bxc_core_service( 'assets.service' )->get( $asset );
-			if ( ! $a ) {
-				return new \WP_Error( 'bxc_qrcard_image', $label . ' seleccionado no existe.', array( 'status' => 400, 'field' => $kind ) );
-			}
-			$media = (int) $a['media_id'];
-		} elseif ( $media ) {
-			$m = bxc_core_service( 'media' )->get( $media );
-			if ( ! $m || self::ID !== $m['module'] ) {
-				return new \WP_Error( 'bxc_qrcard_image', $label . ' no es un archivo válido.', array( 'status' => 400, 'field' => $kind ) );
-			}
-		}
 		if ( $media ) {
 			$m = bxc_core_service( 'media' )->get( $media );
-			if ( ! $m || ! in_array( $m['mime'], self::IMAGE_MIMES, true ) ) {
+			if ( ! $m || ! in_array( $m['module'], array( self::ID, 'assets' ), true ) ) {
+				return new \WP_Error( 'bxc_qrcard_image', $label . ' no es un archivo válido.', array( 'status' => 400, 'field' => $kind ) );
+			}
+			if ( ! in_array( $m['mime'], self::IMAGE_MIMES, true ) ) {
 				return new \WP_Error( 'bxc_qrcard_image', $label . ' debe ser PNG, JPG, WebP o GIF.', array( 'status' => 400, 'field' => $kind ) );
 			}
 		}
@@ -220,9 +205,6 @@ final class Module {
 	public static function after_save( int $id, array $rec, bool $new, ?array $prev = null ): void {
 		update_post_meta( $id, '_bxc_qrcard_valid', $rec['validation']['state'] ?? 'invalid' );
 		update_post_meta( $id, '_bxc_qrcard_design', $rec['design'] );
-		if ( bxc_core()->modules()->is_active( 'assets' ) ) {
-			bxc_core_service( 'assets.service' )->sync_usage( self::ID, $id, array( (int) $rec['photo_asset_id'], (int) $rec['logo_asset_id'] ) );
-		}
 	}
 
 	public static function summary(): array {

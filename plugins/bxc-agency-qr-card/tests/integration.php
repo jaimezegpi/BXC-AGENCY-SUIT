@@ -104,12 +104,9 @@ t( 'VCF incluye foto JPEG en base64', str_contains( $vcf['content'], 'PHOTO;ENCO
 t( 'VCF incluye información adicional', str_contains( $vcf['content'], 'NOTE:Línea 1\nLínea 2' ) );
 $foreign = bxc_core_service( 'media' )->store_contents( $mkimg( 20, 20 ), 'otro.jpg', array( 'module' => 'core' ) );
 t( 'Imagen de otro módulo rechazada', 400 === rest( 'PUT', '/qrcard/items/' . $c['id'], array(), array( 'photo_media_id' => $foreign ) )->get_status() );
-if ( bxc_core()->modules()->is_active( 'assets' ) ) {
-	$aid = bxc_core_service( 'assets.service' )->import_contents( $mkimg( 200, 200 ), "retrato-$run.jpg", array() );
-	$ua  = rest( 'PUT', '/qrcard/items/' . $st['id'], array(), array( 'photo_asset_id' => $aid ) )->get_data();
-	t( 'Fotografía desde ASSETS', ! empty( $ua['photo_media_id'] ) && ! empty( $ua['photo_url'] ) );
-	t( 'ASSETS registra el uso por la tarjeta', in_array( (int) $st['id'], array_column( array_filter( bxc_core_service( 'assets.service' )->usage( $aid ), static fn( $x ) => 'qrcard' === $x['module'] ), 'record_id' ), true ) );
-}
+$legacy = bxc_core_service( 'media' )->store_contents( $mkimg( 200, 200 ), "retrato-legado-$run.jpg", array( 'module' => 'assets' ) );
+$ua     = rest( 'PUT', '/qrcard/items/' . $st['id'], array(), array( 'photo_media_id' => $legacy ) )->get_data();
+t( 'Fotografía de la antigua biblioteca ASSETS sigue siendo válida', (int) ( $ua['photo_media_id'] ?? 0 ) === (int) $legacy && ! empty( $ua['photo_url'] ), wp_json_encode( $ua ) );
 
 section( '4. Descargas' );
 $d1 = rest( 'GET', '/qrcard/items/' . $c['id'] . '/download', array( 'format' => 'svg', 'download' => 1 ) );

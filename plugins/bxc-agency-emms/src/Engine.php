@@ -9,18 +9,18 @@ defined( 'ABSPATH' ) || exit;
  * Sin flexbox, grid ni JavaScript.
  */
 final class Engine {
-	/** @var array{general:string,utm:array,custom:array,campaign_id:int,inherit:bool,title:string,preheader:string,preview:bool} */
+	/** @var array{general:string,utm:array,custom:array,title:string,preheader:string,preview:bool} */
 	private array $ctx;
 	/** @var list<string> */
 	private array $warnings = array();
 	/** @var array<string,string> caché de URLs compuestas */
 	private array $links = array();
-	/** @var list<array{src:string,asset_id:int,media_id:int}> */
+	/** @var list<array{src:string,media_id:int}> */
 	private array $images = array();
 
 	public function __construct( array $ctx = array() ) {
 		$this->ctx = array_merge(
-			array( 'general' => '', 'utm' => array(), 'custom' => array(), 'campaign_id' => 0, 'inherit' => true, 'title' => '', 'preheader' => '', 'preview' => false ),
+			array( 'general' => '', 'utm' => array(), 'custom' => array(), 'title' => '', 'preheader' => '', 'preview' => false ),
 			$ctx
 		);
 	}
@@ -70,7 +70,7 @@ final class Engine {
 		if ( '' !== $utm_content ) {
 			$utm['utm_content'] = $utm_content;
 		}
-		$res = bxc_core_service( 'utm' )->compose( $link, $utm, (array) $this->ctx['custom'], (int) $this->ctx['campaign_id'], (bool) $this->ctx['inherit'] );
+		$res = bxc_core_service( 'utm' )->compose( $link, $utm, (array) $this->ctx['custom'] );
 		if ( is_wp_error( $res ) ) {
 			$this->warnings[] = 'Enlace no válido omitido: ' . mb_substr( $link, 0, 80 );
 			return $this->links[ $key ] = '';
@@ -78,21 +78,10 @@ final class Engine {
 		return $this->links[ $key ] = $res['url'];
 	}
 
-	/** URL de una imagen: recurso de ASSETS (debe ser público) o URL externa. */
+	/** URL pública de una imagen. */
 	private function image_src( array $b ): string {
-		if ( $b['asset_id'] && bxc_core()->modules()->is_active( 'assets' ) ) {
-			$a = bxc_core_service( 'assets.service' )->get( (int) $b['asset_id'] );
-			if ( $a ) {
-				if ( ! $a['public'] ) {
-					$this->warnings[] = 'La imagen «' . $a['name'] . '» no está compartida públicamente: no se verá en los clientes de correo.';
-				}
-				$this->images[] = array( 'src' => (string) $a['url'], 'asset_id' => (int) $b['asset_id'], 'media_id' => (int) $a['media_id'], 'name' => (string) $a['name'] );
-				return (string) $a['url'];
-			}
-			$this->warnings[] = 'Una imagen de la biblioteca ya no existe.';
-		}
 		if ( '' !== $b['src'] ) {
-			$this->images[] = array( 'src' => $b['src'], 'asset_id' => 0, 'media_id' => 0 );
+			$this->images[] = array( 'src' => $b['src'], 'media_id' => 0 );
 		}
 		return $b['src'];
 	}

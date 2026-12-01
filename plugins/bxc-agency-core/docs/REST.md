@@ -20,7 +20,7 @@ Autenticación por cookie de WordPress + cabecera `X-WP-Nonce` (nonce `wp_rest`)
 | GET | `/clients/{id}/resources` (`module`) | acceso |
 | GET/POST | `/relations` · DELETE `/relations/{id}` | acceso + permiso sobre ambos módulos |
 | GET | `/utm/presets` · POST `/utm/build` `/utm/validate` `/utm/check` | `bxc_use_url_tools` (check: 20/min) |
-| POST | `/utm/compose` (url, utm, custom, campaign_id, inherit) | acceso |
+| POST | `/utm/compose` (url, utm, custom) | acceso |
 | GET | `/notifications` (`unread`, `level`, `module`) · cabecera `X-BXC-Unread` | acceso |
 | POST | `/notifications/{id}/read` · `/notifications/read-all` | acceso |
 | GET/PUT | `/notifications/preferences` | acceso |
@@ -30,11 +30,11 @@ Autenticación por cookie de WordPress + cabecera `X-WP-Nonce` (nonce `wp_rest`)
 Archivos privados: `GET /bxc-agency/file/{id}/{original|thumb|download}` (sesión + acceso al módulo propietario).
 
 ## Rutas estándar de módulos (`RecordsController`, 1.1.0)
-Para cada `{base}` (`campaigns`, `assets`, `url`, `qr`, `qrcard`, `emms`):
+Para cada `{base}` (`url`, `qr`, `qrcard`, `emms`, `timeup`, `reports`, `dataviewer`):
 
 | Método | Ruta | Capacidad |
 |---|---|---|
-| GET | `/{base}/items` (`status`, `client_id`, `campaign_id`, `tags`, filtros propios) | `bxc_{mod}_view` |
+| GET | `/{base}/items` (`status`, `client_id`, `tags`, filtros propios) | `bxc_{mod}_view` |
 | POST | `/{base}/items` | `bxc_{mod}_edit` |
 | GET · PUT · DELETE | `/{base}/items/{id}` | view · edit · delete |
 | POST | `/{base}/items/{id}/duplicate` | edit |

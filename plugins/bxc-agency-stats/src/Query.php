@@ -35,7 +35,7 @@ final class Query {
 		'event'         => array( 'Evento', 'e', 'h.event_key', false, true ),
 		'event_label'   => array( 'Etiqueta del evento', 'e', 'h.label', true, false ),
 	);
-	public const FILTERS = array( 'channel', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'referrer', 'device', 'browser', 'os', 'country', 'lang', 'entry', 'path', 'event', 'converted', 'campaign_id', 'new_returning' );
+	public const FILTERS = array( 'channel', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'referrer', 'device', 'browser', 'os', 'country', 'lang', 'entry', 'path', 'event', 'converted', 'new_returning' );
 	public const WEEKDAYS = array( 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo' );
 	public const DEVICES  = array( 'desktop' => 'Escritorio', 'mobile' => 'Móvil', 'tablet' => 'Tablet' );
 
@@ -60,25 +60,7 @@ final class Query {
 				unset( $f['converted'] );
 			}
 		}
-		if ( isset( $f['campaign_id'] ) ) {
-			$utms = self::campaign_utms( (int) $f['campaign_id'] );
-			unset( $f['campaign_id'] );
-			$f['utm_campaign_in'] = $utms ? implode( "\n", $utms ) : '__none__';
-		}
 		return array( 'period' => $p, 'filters' => $f );
-	}
-
-	/** utm_campaign asociados a una campaña de la suite (UTM por defecto + código). @return string[] */
-	public static function campaign_utms( int $campaign_id ): array {
-		if ( ! $campaign_id || ! Host::module_active( 'campaigns' ) || ! class_exists( '\\BXC\\Campaigns\\Module' ) ) {
-			return array();
-		}
-		$c = \BXC\Campaigns\Module::type()->get( $campaign_id );
-		if ( ! $c ) {
-			return array();
-		}
-		$vals = array_filter( array( strtolower( (string) ( $c['utm_defaults']['utm_campaign'] ?? '' ) ), strtolower( (string) ( $c['code'] ?? '' ) ) ) );
-		return array_values( array_unique( (array) apply_filters( 'bxc_stats_campaign_utms', $vals, $c ) ) );
 	}
 
 	/** Primer día con detalle (raw) conservado. */

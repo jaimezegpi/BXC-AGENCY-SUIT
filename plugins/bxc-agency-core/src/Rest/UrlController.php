@@ -23,7 +23,7 @@ final class UrlController extends BaseController {
 	/** Vista previa para módulos: hereda UTM de campaña. */
 	public function compose( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
 		$p = (array) $r->get_json_params();
-		return $this->respond( $this->c->get( 'utm' )->compose( (string) ( $p['url'] ?? '' ), (array) ( $p['utm'] ?? array() ), UrlEngine::sanitize_custom( $p['custom'] ?? array() ), absint( $p['campaign_id'] ?? 0 ), ! isset( $p['inherit'] ) || (bool) $p['inherit'] ) );
+		return $this->respond( $this->c->get( 'utm' )->compose( (string) ( $p['url'] ?? '' ), (array) ( $p['utm'] ?? array() ), UrlEngine::sanitize_custom( $p['custom'] ?? array() ) ) );
 	}
 
 	public function validate( \WP_REST_Request $r ): \WP_REST_Response {

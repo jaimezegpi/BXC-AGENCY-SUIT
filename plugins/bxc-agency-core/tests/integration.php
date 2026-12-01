@@ -253,12 +253,8 @@ $tm = array_values( array_filter( $d['apps'], fn( $x ) => 'testmod' === $x['id']
 t( 'Tarjeta de aplicación con conteo y estado', $tm && 7 === $tm[0]['summary']['count'] && 'ok' === $tm[0]['summary']['status'] );
 $tp = array_values( array_filter( $d['indicators'], fn( $i ) => 'testmod_items' === $i['key'] ) )[0] ?? array();
 t( 'Indicador global alimentado por módulo', 3 === (int) ( $tp['value'] ?? 0 ) && ! empty( $tp['available'] ) );
-$tk = array_values( array_filter( $d['indicators'], fn( $i ) => 'tasks_pending' === $i['key'] ) )[0];
-if ( bxc_core()->modules()->is_active( 'tasks' ) ) {
-	t( 'Indicador de TASKS con módulo activo: disponible', true === $tk['available'] );
-} else {
-	t( 'Indicador de TASKS sin módulo: no disponible', false === $tk['available'] );
-}
+$gone = array_filter( $d['indicators'], fn( $i ) => in_array( $i['key'], array( 'campaigns_active', 'tasks_pending', 'tasks_overdue', 'assets_count' ), true ) || in_array( $i['module'], array( 'campaigns', 'tasks', 'assets' ), true ) );
+t( 'Sin indicadores de módulos retirados (campañas, tareas, recursos)', ! $gone, wp_json_encode( array_values( $gone ) ) );
 $mism = array_filter( $d['indicators'], fn( $i ) => 'core' !== $i['module'] && $i['available'] !== bxc_core()->modules()->is_active( $i['module'] ) );
 t( 'Indicadores disponibles solo si su módulo está activo', ! $mism, wp_json_encode( array_values( $mism ) ) );
 t( 'Resumen cacheado (transient)', false !== get_transient( 'bxc_sum_testmod' ) );

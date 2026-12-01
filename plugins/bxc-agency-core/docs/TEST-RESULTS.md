@@ -1,4 +1,29 @@
-# Resultado de pruebas — BXC Agency Core 1.1.0
+# Resultado de pruebas — BXC Agency Core 1.5.0 (suite paso 6)
+
+- Fecha: 2026-12-01 · WordPress 6.4.3 · PHP 8.3.6 · MariaDB 10.11.14. Dos sitios: A (Core + módulos) y B (STATS sin Core). Dos ejecuciones idénticas.
+- Detalle de cada suite: `tests/RESULTS.md` de cada plugin.
+
+| Suite | Resultado |
+|---|---|
+| core | 146 correctas, 0 fallidas |
+| cross-modules | 40 correctas, 0 fallidas |
+| emms 1.1.0 | 74 correctas, 0 fallidas |
+| qr 1.1.0 | 86 correctas, 0 fallidas |
+| qr-card 1.1.0 | 54 correctas, 0 fallidas |
+| url 1.1.0 | 38 correctas, 0 fallidas |
+| timeup 1.1.0 | 136 correctas, 0 fallidas |
+| stats 2.2.0 (suite) | 130 correctas, 0 fallidas |
+| stats 2.2.0 (independiente, sitio B) | 138 correctas, 0 fallidas |
+| reports 1.1.0 | 154 correctas, 0 fallidas |
+| data-viewer 2.0.0 (A → STATS de B por HTTP) | 83 correctas, 0 fallidas |
+
+Total: 1079 correctas, 0 fallidas.
+
+---
+
+Histórico (1.1.0, con los módulos ya retirados):
+
+## Core 1.1.0
 
 - Fecha: 2026-11-29
 - Entorno: WordPress 6.8.3 · PHP 8.3.6 · MariaDB 10.11.14 · instalación limpia

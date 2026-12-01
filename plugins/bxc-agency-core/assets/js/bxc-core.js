@@ -817,25 +817,6 @@
 		} ).filter( Boolean );
 	}
 
-	/** Selector de recurso: lo provee ASSETS si está activo; si no, pide una URL. Devuelve {url, asset_id, alt}. */
-	let assetPickerImpl = null;
-	function setAssetPicker( fn ) {
-		assetPickerImpl = fn;
-	}
-	function pickAsset( opts = {} ) {
-		if ( assetPickerImpl ) return assetPickerImpl( opts );
-		return new Promise( ( resolve ) => {
-			const input = h( 'input', { class: 'bxc-input', type: 'url', placeholder: 'https://…' } );
-			const ok = h( 'button', { class: 'bxc-btn', type: 'button' }, 'Usar URL' );
-			const m = modal( { title: 'Seleccionar recurso', body: h( 'div', { class: 'bxc-stack' }, h( 'p', { class: 'bxc-muted', style: { margin: 0 } }, 'Active BXC ASSETS para elegir desde la biblioteca. Mientras tanto, indique una URL pública.' ), input ), actions: [ ok ], onClose: () => resolve( null ) } );
-			ok.onclick = () => {
-				const u = input.value.trim();
-				m.close();
-				resolve( u ? { url: u, asset_id: 0 } : null );
-			};
-		} );
-	}
-
 	/** Panel de enlace público (generar, copiar, rotar, revocar). */
 	function publicLinkPanel( { base, record, onChange, label = 'Enlace público' } ) {
 		const wrap = h( 'div', { class: 'bxc-stack', style: { gap: '8px' } } );
@@ -937,14 +918,14 @@
 	}
 
 	/**
-	 * Editor UTM reutilizable (URL, QR, EMMS…): campos UTM, parámetros personalizados, herencia de campaña
+	 * Editor UTM reutilizable (URL, QR, EMMS…): campos UTM, parámetros personalizados
 	 * y vista previa en vivo vía /utm/compose.
-	 * opts: { url, utm, custom, inherit, campaignId, showUrl=true, urlLabel, onChange(state) }
-	 * Devuelve un elemento con .getValue() → { url, utm, custom, inherit } y .setCampaign(id).
+	 * opts: { url, utm, custom, showUrl=true, urlLabel, onChange(state) }
+	 * Devuelve un elemento con .getValue() → { url, utm, custom } y .setUrl(url).
 	 */
 	function utmEditor( opts = {} ) {
 		const KEYS = [ [ 'utm_source', 'Fuente', 'newsletter, qr, google' ], [ 'utm_medium', 'Medio', 'email, print, cpc' ], [ 'utm_campaign', 'Campaña', 'lanzamiento_verano' ], [ 'utm_term', 'Término', '' ], [ 'utm_content', 'Contenido', 'banner_a' ] ];
-		const state = { url: opts.url || '', utm: Object.assign( {}, opts.utm || {} ), custom: ( opts.custom || [] ).slice(), inherit: opts.inherit !== false, campaignId: opts.campaignId || 0 };
+		const state = { url: opts.url || '', utm: Object.assign( {}, opts.utm || {} ), custom: ( opts.custom || [] ).slice() };
 		const urlIn = h( 'input', { class: 'bxc-input', type: 'url', value: state.url, placeholder: 'https://sitio.com/landing', 'aria-label': opts.urlLabel || 'URL de destino' } );
 		const inputs = {};
 		const grid = h( 'div', { class: 'bxc-form-grid' } );
@@ -952,8 +933,6 @@
 			inputs[ k ] = h( 'input', { class: 'bxc-input', value: state.utm[ k ] || '', placeholder: ph, 'aria-label': l + ' (' + k + ')' } );
 			grid.appendChild( h( 'div', { class: 'bxc-field' }, h( 'label', { class: 'bxc-label' }, l, ' ', h( 'span', { class: 'bxc-muted bxc-mono', style: { fontWeight: 400 } }, k ) ), inputs[ k ] ) );
 		} );
-		const inheritChk = h( 'input', { type: 'checkbox', checked: state.inherit || null } );
-		const inheritRow = h( 'label', { class: 'bxc-check', hidden: ! moduleActive( 'campaigns' ) }, inheritChk, 'Heredar UTM de la campaña (los campos propios tienen prioridad)' );
 		const customWrap = h( 'div', { class: 'bxc-stack', style: { gap: '6px' } } );
 		const addCustom = ( row = { key: '', value: '' } ) => {
 			const r = h( 'div', { class: 'bxc-row', style: { flexWrap: 'nowrap' } }, h( 'input', { class: 'bxc-input', placeholder: 'parámetro', value: row.key, 'data-c': 'key', 'aria-label': 'Nombre del parámetro' } ), h( 'input', { class: 'bxc-input', placeholder: 'valor', value: row.value, 'data-c': 'value', 'aria-label': 'Valor' } ), h( 'button', { class: 'bxc-btn bxc-btn--ghost bxc-btn--icon', type: 'button', 'aria-label': 'Quitar parámetro', onclick: () => { r.remove(); changed(); } }, icon( 'x', 16 ) ) );
@@ -965,13 +944,12 @@
 		const msgs = h( 'div', { class: 'bxc-stack', style: { gap: '6px' } } );
 		const root = h( 'div', { class: 'bxc-stack' },
 			opts.showUrl === false ? null : h( 'div', { class: 'bxc-field' }, h( 'label', { class: 'bxc-label' }, opts.urlLabel || 'URL de destino', h( 'span', { class: 'bxc-req' }, ' *' ) ), urlIn ),
-			inheritRow, grid,
+			grid,
 			h( 'div', { class: 'bxc-field' }, h( 'span', { class: 'bxc-label' }, 'Parámetros personalizados' ), customWrap, h( 'button', { class: 'bxc-btn bxc-btn--ghost bxc-btn--sm', type: 'button', style: { alignSelf: 'flex-start' }, onclick: () => addCustom() }, icon( 'plus', 14 ), 'Agregar parámetro' ) ),
 			h( 'div', { class: 'bxc-field' }, h( 'span', { class: 'bxc-label' }, 'URL resultante' ), h( 'div', { class: 'bxc-copy-field' }, out, copyBtn ) ), msgs );
 		function read() {
 			state.url = urlIn.value.trim();
 			KEYS.forEach( ( [ k ] ) => { state.utm[ k ] = inputs[ k ].value.trim(); } );
-			state.inherit = inheritChk.checked;
 			state.custom = [ ...customWrap.children ].map( ( r ) => ( { key: r.querySelector( '[data-c=key]' ).value.trim(), value: r.querySelector( '[data-c=value]' ).value.trim() } ) ).filter( ( x ) => x.key && x.value );
 		}
 		let seq = 0;
@@ -980,11 +958,10 @@
 			read();
 			if ( ! state.url ) { out.value = ''; copyBtn.disabled = true; clear( msgs ); return; }
 			try {
-				const r = await api( 'utm/compose', { method: 'POST', body: { url: state.url, utm: state.utm, custom: state.custom, campaign_id: state.campaignId, inherit: state.inherit } } );
+				const r = await api( 'utm/compose', { method: 'POST', body: { url: state.url, utm: state.utm, custom: state.custom } } );
 				if ( id !== seq ) return;
 				out.value = r.url;
 				copyBtn.disabled = false;
-				KEYS.forEach( ( [ k ] ) => { inputs[ k ].placeholder = r.inherited[ k ] ? 'Heredado: ' + r.inherited[ k ] : ( KEYS.find( ( x ) => x[ 0 ] === k )[ 2 ] ); } );
 				clear( msgs );
 				if ( r.warnings.length ) msgs.appendChild( h( 'div', { class: 'bxc-alert bxc-alert--warning' }, icon( 'alert' ), h( 'ul', { style: { margin: 0, paddingLeft: '18px' } }, r.warnings.map( ( w ) => h( 'li', null, w ) ) ) ) );
 				else msgs.appendChild( h( 'div', { class: 'bxc-alert bxc-alert--success' }, icon( 'check' ), 'URL válida.' ) );
@@ -1001,8 +978,7 @@
 		const changed = debounce( preview, 300 );
 		root.addEventListener( 'input', changed );
 		root.addEventListener( 'change', changed );
-		root.getValue = () => { read(); return { url: state.url, utm: Object.fromEntries( Object.entries( state.utm ).filter( ( [ , v ] ) => v ) ), custom: state.custom, inherit: state.inherit }; };
-		root.setCampaign = ( id ) => { state.campaignId = Number( id ) || 0; preview(); };
+		root.getValue = () => { read(); return { url: state.url, utm: Object.fromEntries( Object.entries( state.utm ).filter( ( [ , v ] ) => v ) ), custom: state.custom }; };
 		root.setUrl = ( u ) => { urlIn.value = u || ''; preview(); };
 		preview();
 		return root;
@@ -1023,7 +999,7 @@
 		boot: BOOT, h, append, clear, icon, debounce, fmt, api, ApiError, on, emit, toast, errorToast, modal, confirm: confirmDialog,
 		field, formData, withLoading, copy, download, restUrl, clientPicker, team, userPicker, upload, dropzone, dropdown, tabs, pagination, dataList, barsChart, lineChart, statusBadge,
 		registerView, navigate, routeHref, pageHead, setUnread, can, applyTheme,
-		calendar, timeline, utmEditor, moduleActive, recordPicker, registerRecordAction, renderRecordActions, setAssetPicker, pickAsset, publicLinkPanel, historyList, deleteButton,
+		calendar, timeline, utmEditor, moduleActive, recordPicker, registerRecordAction, renderRecordActions, publicLinkPanel, historyList, deleteButton,
 		modules: BOOT.modules || [],
 	};
 

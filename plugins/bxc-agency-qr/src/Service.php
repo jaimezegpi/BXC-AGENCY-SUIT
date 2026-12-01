@@ -42,7 +42,6 @@ final class Service {
 			'Código QR: ' . $q['name'],
 			'Tipo de contenido: ' . ( Payload::TYPES[ $q['content_type'] ] ?? $q['content_type'] ),
 			'Cliente: ' . ( $q['client_id'] ? ( bxc_core_service( 'clients' )->get( (int) $q['client_id'] )['trade_name'] ?? '—' ) : '—' ),
-			'Campaña: ' . ( $q['campaign_id'] && bxc_core()->modules()->is_active( 'campaigns' ) ? ( bxc_core_service( 'campaigns.service' )->get( (int) $q['campaign_id'] )['name'] ?? '—' ) : '—' ),
 			'URL de destino: ' . ( $q['final_url'] ?: '—' ),
 			'Contenido codificado: ' . ( 'wifi' === $q['content_type'] ? 'Red Wi-Fi «' . $q['payload']['ssid'] . '»' : $q['data'] ),
 			'Corrección de errores: ' . $q['ecc'],

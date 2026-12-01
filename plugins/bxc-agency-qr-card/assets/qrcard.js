@@ -60,15 +60,8 @@
 			B.clear( box );
 			box.append( state[ key + '_url' ] ? h( 'img', { src: state[ key + '_url' ], alt: '' } ) : h( 'span', { class: 'bxk-imgpick__ph' }, icon( key === 'photo' ? 'user' : 'image', 22 ) ) );
 			const btns = h( 'div', { class: 'bxc-row', style: { gap: '6px', flexWrap: 'wrap' } } );
-			if ( B.moduleActive( 'assets' ) ) btns.append( h( 'button', { class: 'bxc-btn bxc-btn--secondary bxc-btn--sm', type: 'button', onclick: async () => {
-				const a = await B.pickAsset( { kind: 'visual', title: label } );
-				if ( ! a ) return;
-				if ( a.mime === 'image/svg+xml' ) { B.toast( 'Use una imagen PNG, JPG o WebP.', 'warning' ); return; }
-				state[ key + '_asset_id' ] = a.asset_id; state[ key + '_media_id' ] = 0; state[ key + '_url' ] = a.thumb_url || a.url;
-				render(); state.onChange();
-			} }, icon( 'image', 14 ), 'Recursos' ) );
 			btns.append( file, h( 'button', { class: 'bxc-btn bxc-btn--secondary bxc-btn--sm', type: 'button', onclick: () => file.click() }, icon( 'upload', 14 ), 'Subir' ) );
-			if ( state[ key + '_url' ] ) btns.append( h( 'button', { class: 'bxc-btn bxc-btn--ghost bxc-btn--sm', type: 'button', onclick: () => { state[ key + '_asset_id' ] = 0; state[ key + '_media_id' ] = 0; state[ key + '_url' ] = ''; render(); state.onChange(); } }, 'Quitar' ) );
+			if ( state[ key + '_url' ] ) btns.append( h( 'button', { class: 'bxc-btn bxc-btn--ghost bxc-btn--sm', type: 'button', onclick: () => { state[ key + '_media_id' ] = 0; state[ key + '_url' ] = ''; render(); state.onChange(); } }, 'Quitar' ) );
 			box.append( h( 'div', { class: 'bxc-stack', style: { gap: '4px' } }, h( 'span', { class: 'bxc-label' }, label ), btns ) );
 		}
 		file.onchange = async () => {
@@ -77,7 +70,7 @@
 			fd.append( 'file', file.files[ 0 ] );
 			try {
 				const r = await api( 'qrcard/image', { method: 'POST', body: fd } );
-				state[ key + '_media_id' ] = r.media_id; state[ key + '_asset_id' ] = 0; state[ key + '_url' ] = r.thumb_url || r.url;
+				state[ key + '_media_id' ] = r.media_id; state[ key + '_url' ] = r.thumb_url || r.url;
 				render(); state.onChange();
 			} catch ( e ) { B.errorToast( e ); }
 			file.value = '';
@@ -105,8 +98,8 @@
 
 	async function form( ctx, c ) {
 		const isNew = ! c;
-		c = c || { first_name: '', last_name: '', job_title: '', company: '', phone: '', mobile: '', email: '', website: '', street: '', city: '', region: '', postal_code: '', country: '', socials: [], about: '', design: 'classic', accent: '#2563eb', qr_style: {}, qr_ecc: 'M', client_id: 0, campaign_id: 0, tags: [], notes: '' };
-		const st = { photo_asset_id: c.photo_asset_id || 0, photo_media_id: c.photo_media_id || 0, photo_url: c.photo_url || '', logo_asset_id: c.logo_asset_id || 0, logo_media_id: c.logo_media_id || 0, logo_url: c.logo_url || '', onChange: () => refresh() };
+		c = c || { first_name: '', last_name: '', job_title: '', company: '', phone: '', mobile: '', email: '', website: '', street: '', city: '', region: '', postal_code: '', country: '', socials: [], about: '', design: 'classic', accent: '#2563eb', qr_style: {}, qr_ecc: 'M', client_id: 0, tags: [], notes: '' };
+		const st = { photo_media_id: c.photo_media_id || 0, photo_url: c.photo_url || '', logo_media_id: c.logo_media_id || 0, logo_url: c.logo_url || '', onChange: () => refresh() };
 		const socials = ( c.socials || [] ).map( ( s ) => Object.assign( {}, s ) );
 		const qs = Object.assign( { fg: '#111827', bg: '#ffffff', module: 'square', eye_frame: 'square', eye_ball: 'square' }, c.qr_style || {} );
 		const err = h( 'div' );
@@ -130,7 +123,7 @@
 					B.field( { label: 'Color del QR', name: 'qr_fg', type: 'color', value: qs.fg } ),
 					B.field( { label: 'Corrección de errores', name: 'qr_ecc', type: 'select', value: c.qr_ecc, options: [ { value: 'L', label: 'L · 7 % (código más simple)' }, { value: 'M', label: 'M · 15 %' }, { value: 'Q', label: 'Q · 25 %' }, { value: 'H', label: 'H · 30 %' } ] } ) ) ),
 			h( 'div', { class: 'bxc-card' }, h( 'div', { class: 'bxc-card__head' }, h( 'h2', { class: 'bxc-h3' }, 'Organización' ) ),
-				h( 'div', { class: 'bxc-form-grid' }, B.clientPicker( { value: c.client_id } ), B.recordPicker( { module: 'campaigns', name: 'campaign_id', value: c.campaign_id, label: 'Campaña (opcional)', emptyLabel: '— Sin campaña —' } ),
+				h( 'div', { class: 'bxc-form-grid' }, B.clientPicker( { value: c.client_id } ),
 					B.field( { label: 'Etiquetas', name: 'tags', value: ( c.tags || [] ).join( ', ' ), help: 'Separadas por coma.' } ),
 					B.field( { label: 'Notas internas', name: 'notes', type: 'textarea', value: c.notes, span: true, help: 'No se publican.' } ) ) ) );
 
@@ -141,8 +134,8 @@
 				street: d.street, city: d.city, region: d.region, postal_code: d.postal_code, country: d.country, about: d.about,
 				socials: socials.filter( ( s ) => s.url ), design: d.design, accent: d.accent,
 				qr_style: Object.assign( {}, qs, { module: d.qr_module, eye_frame: d.qr_eye, eye_ball: d.qr_eye === 'circle' ? 'circle' : d.qr_eye, fg: d.qr_fg } ), qr_ecc: d.qr_ecc,
-				photo_asset_id: st.photo_asset_id, photo_media_id: st.photo_media_id, logo_asset_id: st.logo_asset_id, logo_media_id: st.logo_media_id,
-				client_id: Number( d.client_id ) || 0, campaign_id: d.campaign_id !== undefined ? Number( d.campaign_id ) || 0 : c.campaign_id, tags: d.tags, notes: d.notes,
+				photo_media_id: st.photo_media_id, logo_media_id: st.logo_media_id,
+				client_id: Number( d.client_id ) || 0, tags: d.tags, notes: d.notes,
 			};
 		}
 
@@ -243,7 +236,6 @@
 			h( 'div', { class: 'bxc-card' }, h( 'dl', { class: 'bxc-dl' },
 				h( 'dt', null, 'Diseño' ), h( 'dd', null, c.design_label ),
 				h( 'dt', null, 'Cliente' ), h( 'dd', null, c.client_name || '—' ),
-				h( 'dt', null, 'Campaña' ), h( 'dd', null, c.campaign_name || '—' ),
 				h( 'dt', null, 'Etiquetas' ), h( 'dd', null, c.tags.length ? c.tags.join( ', ' ) : '—' ),
 				h( 'dt', null, 'Creada' ), h( 'dd', null, fmt.datetime( c.created_at ) ) ),
 			c.notes ? [ h( 'hr', { class: 'bxc-divider' } ), h( 'p', { style: { whiteSpace: 'pre-wrap', margin: 0 } }, c.notes ) ] : null ) );

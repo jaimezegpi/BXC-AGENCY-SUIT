@@ -56,7 +56,7 @@ final class Rest {
 		return is_wp_error( $svg ) ? $svg : new \WP_REST_Response( array( 'svg' => $svg, 'vcard' => $c['vcard'], 'validation' => $c['validation'] ) );
 	}
 
-	/** Foto o logotipo propios (sin ASSETS): imagen ráster privada del módulo, máx. 3 MB. */
+	/** Foto o logotipo propios: imagen ráster privada del módulo, máx. 3 MB. */
 	public function upload( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
 		$f = $r->get_file_params()['file'] ?? null;
 		if ( ! $f || ! empty( $f['error'] ) || empty( $f['tmp_name'] ) ) {

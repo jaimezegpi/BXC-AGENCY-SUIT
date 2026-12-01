@@ -68,9 +68,8 @@ final class RecordsRest {
 	}
 
 	public function present( array $rec ): array {
-		$rec['client_name']   = '';
-		$rec['campaign_name'] = '';
-		$rec['public_url']    = '';
+		$rec['client_name'] = '';
+		$rec['public_url']  = '';
 		$rec['route']         = $this->route_prefix . '/' . $rec['id'];
 		return $rec;
 	}

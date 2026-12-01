@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.0 — 2026-12-01
+Retiro de CAMPAIGNS, TASKS, ASSETS y DATA-LINK; DATA-VIEWER se conecta a STATS (suite paso 6). Sin cambios de esquema.
+- **Registros**: `campaign_id` deja de ser campo común de `RecordType` (ya no se valida, guarda ni devuelve); las relaciones automáticas solo enlazan clientes. `RecordsController` ya no acepta el filtro `campaign_id`. Los valores `_bxc_campaign_id` existentes quedan en la base, sin uso.
+- **UTM**: `utm->compose( $url, $utm, $custom )` sin herencia de campaña; `POST /utm/compose` ignora `campaign_id`/`inherit`; `inherited` se devuelve vacío por compatibilidad. Editor UTM (JS) sin la casilla «Heredar UTM de la campaña».
+- **Eventos documentados**: retirados `campaign.*`, `task.*` y `asset.created`.
+- **Indicadores globales**: retirados «Campañas activas», «Tareas pendientes/atrasadas» y «Recursos disponibles».
+- **JS**: retirados `BXC.setAssetPicker()` y `BXC.pickAsset()`; el escritorio ya no muestra bloques de campañas ni tareas.
+- **Plugins retirados aún activos**: CAMPAIGNS, TASKS y ASSETS no se cargan (estado «incompatible», aviso en el escritorio «Desactive y elimine el plugin»). Sus datos no se tocan.
+- **Módulos**: nuevas claves de recursos `lib` y `lib_style` (biblioteca que se carga antes del script/estilo del módulo). DATA-VIEWER la usa para montar la interfaz de STATS.
+- Pruebas cruzadas reescritas: módulos retirados no registrados, rutas 404, piezas sin campaña, imágenes por URL/subida, DATA-VIEWER con STATS local y fuente de REPORTS.
+
 ## 1.3.1 — 2026-11-30
 Corrección. Compatible con 1.3.0 (sin cambios de esquema).
 - **Imágenes públicas con 403 Forbidden**: los archivos subidos se movían con `rename()` desde el temporal de PHP y conservaban permisos `0600`; el servidor web no podía leerlos (`wp-content/uploads/bxc-agency-public/...`). Se veía en el editor de EMMS al elegir una imagen de Recursos y en cualquier recurso compartido. `MediaManager` aplica ahora los permisos de WordPress (los de la carpeta sin ejecución, siempre legibles) al guardar, al redimensionar, en miniaturas y al cambiar la visibilidad.

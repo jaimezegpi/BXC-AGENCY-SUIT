@@ -1,5 +1,15 @@
 # Changelog — BXC Agency STATS
 
+## 2.2.0 — 2026-12-01
+### Añadido
+- **Conexión con DATA-VIEWER** (*Ajustes → Conexión con DATA-VIEWER*): UID del sitio, clave `bxcst_…` (se muestra una vez), activar, compartir leads, IP permitidas, rotar y revocar, último acceso. Ruta firmada `GET /wp-json/bxc-stats/v1/remote?op=…` (HMAC-SHA256, ±5 min, nonce de un solo uso en la tabla `bxc_stats_nonces`, límite 240/min por IP — filtro `bxc_stats_remote_rate_limit` —, bloqueo 15 min tras 10 fallos, HTTPS obligatorio salvo `BXC_STATS_REMOTE_ALLOW_HTTP` o el filtro `bxc_stats_remote_allow_http`). Solo operaciones de lectura de una lista blanca, ejecutadas con los permisos del usuario que generó la clave; respuestas firmadas. Auditoría «(consulta remota de DATA-VIEWER)».
+- Interfaz separada en biblioteca `assets/stats-ui.js` (`window.BXCStatsUI.mount`), reutilizada por DATA-VIEWER en modo remoto (solo lectura).
+- Esquema 2: tabla `bxc_stats_nonces`.
+
+### Cambiado
+- Con la suite requiere Core 1.5.0.
+- Retirada la integración con CAMPAIGNS (módulo retirado): filtro `campaign_id`, botón en la ficha de campaña, campaña en eventos/embudos/envíos y filtro `bxc_stats_campaign_utms`. Las campañas UTM siguen igual.
+
 ## 2.1.2 — 2026-11-30
 ### Cambiado
 - **Requisito mínimo: PHP 7.4.33** (antes 8.1). Se retiran los tipos unión y `mixed` de las firmas (quedan en los docblocks), `readonly`, `match` y la promoción de propiedades en el constructor. Las funciones `str_contains`, `str_starts_with` y `str_ends_with` las aporta WordPress 5.9+ en PHP 7.4.

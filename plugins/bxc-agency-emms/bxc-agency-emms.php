@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       BXC Agency EMMS
  * Description:       Generador profesional de emailings: editor visual por filas y columnas, HTML compatible con Outlook, URL general con UTM, validación, vista pública y exportación ZIP.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Requires Plugins:  bxc-agency-core
@@ -13,11 +13,11 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BXC_EMMS_VERSION', '1.0.0' );
+define( 'BXC_EMMS_VERSION', '1.1.0' );
 define( 'BXC_EMMS_FILE', __FILE__ );
 define( 'BXC_EMMS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BXC_EMMS_URL', plugin_dir_url( __FILE__ ) );
-define( 'BXC_EMMS_REQUIRES_CORE', '1.1.0' );
+define( 'BXC_EMMS_REQUIRES_CORE', '1.5.0' );
 
 spl_autoload_register(
 	static function ( $class ) {

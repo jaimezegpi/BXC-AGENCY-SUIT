@@ -43,6 +43,10 @@ final class Rest {
 		$r( 'settings', 'PUT', array( $this, 'save_settings' ), $edit );
 		$r( 'migration', 'GET', array( $this, 'migration' ), $edit );
 		$r( 'migration', 'POST', array( $this, 'start_migration' ), $edit );
+		$r( 'remote', 'GET', array( $this, 'remote' ), $edit );
+		$r( 'remote', 'PUT', array( $this, 'save_remote' ), $edit );
+		$r( 'remote/key', 'POST', array( $this, 'remote_key' ), $edit );
+		$r( 'remote/key', 'DELETE', array( $this, 'revoke_remote' ), $edit );
 		$r( 'leads', 'GET', array( $this, 'leads' ), $lead );
 		$r( 'leads/export', 'GET', array( $this, 'export_leads' ), $lead );
 		$r( 'leads/(?P<id>\d+)', 'GET', array( $this, 'lead' ), $lead, $id );
@@ -110,8 +114,7 @@ final class Rest {
 				'leads'     => (bool) Settings::get( 'leads' ),
 				'tracking'  => (bool) Settings::get( 'tracking' ),
 				'currency'  => Settings::get( 'currency' ),
-				'campaigns' => Host::module_active( 'campaigns' ),
-				'core'      => Host::core(), // false: modo independiente (sin clientes, campañas ni REPORTS de la suite).
+				'core'      => Host::core(), // false: modo independiente (sin clientes ni REPORTS de la suite).
 				'cron'      => Host::core() ? 'action_scheduler' : ( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ? 'system' : 'wp_cron' ),
 				'caps'      => array(
 					'edit'    => current_user_can( 'bxc_stats_edit' ),
@@ -281,6 +284,27 @@ final class Rest {
 			Query::bust();
 		}
 		return new \WP_REST_Response( Settings::public_view() );
+	}
+
+	/* ------------------------------------------------------------------ Conexión con DATA-VIEWER */
+
+	public function remote(): \WP_REST_Response {
+		return new \WP_REST_Response( Remote::status() );
+	}
+
+	public function save_remote( \WP_REST_Request $r ): \WP_REST_Response {
+		return new \WP_REST_Response( Remote::update( array_intersect_key( (array) $r->get_json_params(), array_flip( array( 'enabled', 'leads', 'allowed_ips' ) ) ) ) );
+	}
+
+	/** Genera o rota la clave: se devuelve una sola vez. */
+	public function remote_key(): \WP_REST_Response {
+		$key = Remote::generate( get_current_user_id() );
+		return new \WP_REST_Response( array( 'key' => $key ) + Remote::status() );
+	}
+
+	public function revoke_remote(): \WP_REST_Response {
+		Remote::revoke();
+		return new \WP_REST_Response( Remote::status() );
 	}
 
 	public function migration(): \WP_REST_Response {

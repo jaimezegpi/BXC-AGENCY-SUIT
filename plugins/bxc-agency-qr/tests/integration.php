@@ -88,11 +88,10 @@ t( 'Contenido excesivo para la corrección → error claro', is_wp_error( $big )
 t( 'Logotipo exige corrección H', is_wp_error( $R->matrix( 'x', 'M', 0.2 ) ) );
 
 section( '2. Registros y tipos de contenido' );
-$camp = rest( 'POST', '/campaigns/items', array(), array( 'name' => "QR Camp $run", 'utm_defaults' => array( 'utm_source' => 'QR', 'utm_medium' => 'Print' ) ) )->get_data();
-$r = rest( 'POST', '/qr/items', array(), array( 'name' => "Afiche $run", 'content_type' => 'url', 'destination' => 'https://example.com/afiche', 'campaign_id' => $camp['id'], 'utm' => array( 'utm_content' => 'A3' ), 'style' => array( 'module' => 'rounded', 'fg' => '#0f172a' ), 'ecc' => 'Q', 'size' => 800, 'tags' => 'impreso' ) );
+$r = rest( 'POST', '/qr/items', array(), array( 'name' => "Afiche $run", 'content_type' => 'url', 'destination' => 'https://example.com/afiche', 'utm' => array( 'utm_source' => 'QR', 'utm_medium' => 'Print', 'utm_content' => 'A3' ), 'style' => array( 'module' => 'rounded', 'fg' => '#0f172a' ), 'ecc' => 'Q', 'size' => 800, 'tags' => 'impreso' ) );
 $q = $r->get_data();
 t( 'Crear QR de URL → 201', 201 === $r->get_status(), wp_json_encode( $q ) );
-t( 'Hereda UTM de la campaña', str_contains( $q['data'] ?? '', 'utm_source=qr' ) && str_contains( $q['data'], 'utm_medium=print' ) && str_contains( $q['data'], 'utm_content=a3' ), $q['data'] ?? '' );
+t( 'UTM propias normalizadas', str_contains( $q['data'] ?? '', 'utm_source=qr' ) && str_contains( $q['data'], 'utm_medium=print' ) && str_contains( $q['data'], 'utm_content=a3' ), $q['data'] ?? '' );
 t( 'Validación automática al guardar (decodificado)', 'valid' === $q['validation']['state'] && true === $q['validation']['decoded'] );
 t( 'Campos del registro (tamaño, corrección, formato, fecha)', 800 === $q['size'] && 'Q' === $q['ecc'] && 'both' === $q['export_format'] && ! empty( $q['created_at'] ) );
 t( 'Etiqueta de contenido', 'URL de destino' === $q['content_label'] );
@@ -164,15 +163,10 @@ t( 'QR con logotipo decodifica correctamente', 'valid' === $ql['validation']['st
 t( 'SVG incrusta el logotipo como imagen embebida', str_contains( bxc_core_service( 'qr.service' )->image( $ql['id'], 'svg' )['content'], 'href="data:image/png;base64,' ) );
 $foreign = bxc_core_service( 'media' )->store_contents( $mkpng( 50, 50, array( 0, 0, 0 ) ), 'otro.png', array( 'module' => 'core' ) );
 t( 'Archivo de otro módulo no se acepta como logotipo', 400 === rest( 'POST', '/qr/items', array(), array( 'name' => 'x', 'destination' => 'https://example.com', 'style' => array( 'logo_media_id' => $foreign ) ) )->get_status() );
-if ( bxc_core()->modules()->is_active( 'assets' ) ) {
-	$aid = bxc_core_service( 'assets.service' )->import_contents( $mkpng( 120, 120, array( 37, 99, 235 ) ), "logo-asset-$run.png", array() );
-	$qa  = rest( 'POST', '/qr/items', array(), array( 'name' => "Logo recurso $run", 'destination' => 'https://example.com', 'style' => array( 'logo_asset_id' => $aid ) ) )->get_data();
-	t( 'Logotipo desde ASSETS (resuelve archivo y valida)', ! empty( $qa['style']['logo_media_id'] ) && $qa['validation']['decoded'], wp_json_encode( $qa ) );
-	$usage = rest( 'GET', '/assets/items/' . $aid . '/usage' )->get_data();
-	t( 'ASSETS registra el uso del recurso por el QR', in_array( 'qr', array_column( (array) ( $usage['usage'] ?? array() ), 'module' ), true ), wp_json_encode( $usage ) );
-	rest( 'PUT', '/qr/items/' . $qa['id'], array(), array( 'style' => array( 'logo_asset_id' => 0 ) ) );
-	t( 'Quitar el logotipo libera el uso del recurso', array() === bxc_core_service( 'assets.service' )->used_by( 'qr', (int) $qa['id'] ) );
-}
+$legacy = bxc_core_service( 'media' )->store_contents( $mkpng( 120, 120, array( 37, 99, 235 ) ), "logo-legado-$run.png", array( 'module' => 'assets' ) );
+$qa     = rest( 'POST', '/qr/items', array(), array( 'name' => "Logo legado $run", 'destination' => 'https://example.com', 'style' => array( 'logo_media_id' => $legacy ) ) )->get_data();
+t( 'Logotipo de la antigua biblioteca ASSETS sigue siendo válido', (int) ( $qa['style']['logo_media_id'] ?? 0 ) === (int) $legacy && $qa['validation']['decoded'], wp_json_encode( $qa ) );
+t( 'El estilo ya no guarda logo_asset_id', ! array_key_exists( 'logo_asset_id', (array) ( $qa['style'] ?? array() ) ) );
 
 section( '5. Exportación' );
 $ir = rest( 'GET', '/qr/items/' . $q['id'] . '/image', array( 'format' => 'png' ) );
@@ -214,7 +208,7 @@ $za->close();
 wp_delete_file( $zf );
 
 section( '6. Vista previa, revalidación y duplicado' );
-$pv = rest( 'POST', '/qr/preview', array(), array( 'content_type' => 'url', 'destination' => 'https://example.com/p', 'campaign_id' => $camp['id'], 'style' => array( 'module' => 'dots' ) ) );
+$pv = rest( 'POST', '/qr/preview', array(), array( 'content_type' => 'url', 'destination' => 'https://example.com/p', 'utm' => array( 'utm_source' => 'QR' ), 'style' => array( 'module' => 'dots' ) ) );
 $pd = $pv->get_data();
 t( 'Vista previa en vivo (SVG + datos, sin guardar)', 200 === $pv->get_status() && str_starts_with( $pd['svg'], '<svg' ) && str_contains( $pd['data'], 'utm_source=qr' ) && false === $pd['validation']['decoded'] );
 t( 'Vista previa con error de contenido → 400', 400 === rest( 'POST', '/qr/preview', array(), array( 'content_type' => 'email', 'payload' => array( 'email' => 'x' ) ) )->get_status() );

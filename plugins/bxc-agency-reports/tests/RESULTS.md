@@ -1,14 +1,12 @@
-# Resultado de pruebas — bxc-agency-reports 1.0.0
+# Resultado de pruebas — bxc-agency-reports 1.1.0
 
-- Fecha: 2026-11-29
-- Entorno: WordPress 6.8.3 · PHP 8.3.6 · MariaDB 10.11.14
-- Instalación limpia (WordPress nuevo, enlaces permanentes /%postname%/): 12 plugins desde ZIP (Etapa 2 1.0.0, Core 1.3.0, TIMEUP 1.0.1, DATA-VIEWER 1.0.1, DATA-LINK 1.0.0, REPORTS 1.0.0)
-- Actualización desde ZIP sobre el sitio de la Etapa 3 con datos (Core 1.2.0 → 1.3.0, TIMEUP y DATA-VIEWER 1.0.0 → 1.0.1, REPORTS 1.0.0 nuevo; 73 registros conservados)
+- Fecha: 2026-12-01
+- Entorno: WordPress 6.4.3 · PHP 8.3.6 · MariaDB 10.11.14 · entorno de pruebas aislado con dos sitios: A (Core 1.5.0 + todos los módulos) y B (STATS 2.2.0 sin Core, accesible por HTTP en 127.0.0.1:8082)
+- Ejecutado dos veces seguidas sobre la misma base (idempotencia): resultados idénticos.
 
+## Integración (sitio A)
 - Comando: `wp eval-file wp-content/plugins/bxc-agency-reports/tests/integration.php`
-- **Instalación limpia: 160 correctas, 0 fallidas** (2.ª ejecución, idempotencia: 160 correctas, 0 fallidas)
-- **Actualización: 160 correctas, 0 fallidas**
-- Incluye volumen: informe anual (3 sitios × 365 días) en 0,26 s, 7 páginas.
+- **Resultado: 154 correctas, 0 fallidas** (2.ª ejecución: 154 correctas, 0 fallidas)
 
 ```
 1. Instalación y registro
@@ -17,21 +15,21 @@
   ✓ Versión de esquema registrada
   ✓ Versión del módulo registrada
   ✓ Administrador con los 4 permisos
-  ✓ Requiere Core ≥ 1.3.0
+  ✓ Requiere Core ≥ 1.5.0
   ✓ Motor PDF disponible (dompdf incluido)
   ✓ Dompdf con espacio de nombres propio (sin conflicto con otros plugins)
-  ✓ Catálogo con 12 fuentes de los 7 módulos
+  ✓ Catálogo: 13 fuentes (EMMS, QR, URL, TIMEUP, DATA-VIEWER, STATS)
+  ✓ Sin fuentes de módulos retirados (campañas, tareas, actividad de DATA-LINK)
   ✓ Fuentes sin funciones expuestas al catálogo
   ✓ Metadatos REST: tipos, diseños, períodos y fuentes
 
 2. Datos de prueba
   ✓ Cliente creado
-  ✓ Campaña con fechas, presupuesto y UTM
-  ✓ URL, QR y emailing en la campaña
-  ✓ Tareas: una terminada a tiempo y una vencida
+  ✓ URL, QR y emailing del cliente
   ✓ Monitor con 30 días de historial e incidente crítico
-  ✓ Sitio conectado con 60 días de tráfico y 9 formularios
-  ✓ Logotipo del cliente y foto grande en Recursos
+  ✓ Sitio conectado a STATS (respuestas simuladas)
+  ✓ Logotipo y foto grande subidos a REPORTS
+  ✓ Subida de imagen por REST (reports/image) → media_id
 
 3. Períodos
   ✓ Últimos 30 días: 30 días hasta hoy
@@ -40,16 +38,15 @@
   ✓ Trimestre anterior
   ✓ Fecha imposible en personalizado se descarta (vuelve a 30 días)
   ✓ Máximo 730 días
-  ✓ Fechas de la campaña
+  ✓ Preajuste «campaña» retirado → últimos 30 días
   ✓ Etiqueta en español
-  ✓ «Fechas de la campaña» sin campaña → 400
 
 4. Alta, estructura y validación
   ✓ Informe creado → 201
   ✓ Secciones por defecto del tipo
   ✓ Estado inicial: borrador; período por defecto 30 días con comparación
   ✓ Ruta y nombre de cliente en la respuesta
-  ✓ Los 11 tipos tienen estructura válida
+  ✓ Los 10 tipos tienen estructura válida (sin «actividad»)
   ✓ Diseño desconocido → se usa el diseño por defecto
   ✓ Título obligatorio → 400
   ✓ Secciones inválidas descartadas (tipo, fuente)
@@ -67,27 +64,24 @@
   ✓ Variación vs. anterior (+20 %)
   ✓ Visitantes marcados como estimación
   ✓ Páginas por sesión (900/360 = 2,5)
-  ✓ Serie diaria completa (30 puntos + período anterior)
-  ✓ Formularios: 9 envíos; conversión 9/360 = 2,5 %
-  ✓ Formularios con campaña UTM: 3
-  ✓ Nunca incluye datos personales
-  ✓ Fuentes: campañas y referentes
+  ✓ Serie diaria completa (30 puntos, sesiones y visitantes)
+  ✓ Tabla por sitio
+  ✓ Conversiones: 9 (+50 %); tasa 9/360 = 2,5 %
+  ✓ Leads compartidos: 4 (solo el conteo)
+  ✓ Canales y campañas UTM (25 + 7 = 32 sesiones)
+  ✓ Un sitio sin respuesta → datos parciales con nota
   ✓ Disponibilidad ponderada exacta ((2880-10)/2880 = 99,65 %)
   ✓ Tiempo medio exacto (200 ms)
   ✓ Caída estimada: 10 × 15 min = 150 min (marcada estimación)
   ✓ Detalle por monitor
   ✓ Incidentes: 1 crítico resuelto en 30 min
-  ✓ Tareas: 1 completada en el período, 1 vencida
-  ✓ Cumplimiento de plazos 50 %
-  ✓ Campaña: duración 20 días y presupuesto
-  ✓ Campaña: recursos asociados por módulo (≥ 4)
   ✓ Emailing enviado en el período: 1
   ✓ Aperturas y clics: «No disponible» con motivo (nunca inventados)
-  ✓ Sesiones atribuidas por UTM de la campaña (25, excluye otras)
   ✓ QR: escaneos no disponibles; datos parciales
   ✓ URL: inventario y clics no disponibles
+  ✓ URL: sesiones atribuidas por fuente y campaña UTM en los sitios (google/verano = 11)
   ✓ Fuente desconocida → no disponible
-  ✓ Fuente que exige campaña sin campaña → no disponible con motivo
+  ✓ Fuente de CAMPAIGNS (retirado) → desconocida
   ✓ Cliente sin sitios → no disponible
   ✓ Sin inspecciones en el período → no disponible (no 0 %)
   ✓ Usuario sin permiso del módulo de origen → no disponible
@@ -107,15 +101,15 @@
   ✓ Valores de fuentes escapados (nombre de URL e incidente)
   ✓ Marca de datos: «No disponible» y leyenda
   ✓ Fecha de actualización de los datos visible
-  ✓ Logotipo del cliente (ASSETS) incrustado
+  ✓ Logotipo subido incrustado
   ✓ Imagen grande reducida e incrustada (≤ 1600 px)
   ✓ Gráficos SVG incrustados
   ✓ Índice y marca «Confidencial»
   ✓ Instantánea de datos congelada (sin imágenes embebidas)
-  ✓ Instantánea: período de la campaña y cliente heredado
+  ✓ Instantánea: período y cliente
   ✓ Fecha de datos registrada en la versión
   ✓ Informe pasa a «Generado»
-  ✓ Evento report.generated emitido
+  ✓ Evento report.generated emitido (sin campaña)
   ✓ Auditoría de la generación
   ✓ Notificación al usuario que generó
   ✓ Nueva generación → versión 2 (las anteriores se conservan)
@@ -181,26 +175,24 @@
 
 13. Integraciones con otros módulos
   ✓ Relación informe ↔ cliente
-  ✓ Panel de campaña: grupo «Informes» con el informe
-  ✓ Informes generados recientes por campaña
-  ✓ Tarea de seguimiento en TASKS con origen el informe
-  ✓ Tarea: origen resuelto (título y ruta del informe)
+  ✓ Informes generados recientes por cliente
+  ✓ Acción «tarea de seguimiento» retirada → 404
   ✓ Indicador global «Informes (30 días)» del Core
   ✓ Resumen del módulo cuenta versiones de 30 días
   ✓ Duplicar informe (sin versiones)
 
 14. Rendimiento y volumen
-  ✓ Informe anual con 9 secciones de datos → segundo plano automático
+  ✓ Informe anual con muchas secciones de datos → segundo plano automático
   ✓ Generación anual (3 sitios × 365 días) correcta
   ✓ Tiempo < 20 s
   ✓ Memoria pico < 256 MB
-    · 0.25 s · 7 páginas · 49 KB
+    · 0.29 s · 7 páginas · 48 KB
   ✓ Gráfico anual con 365 puntos
-  ✓ Tabla limitada (15 páginas más vistas)
+  ✓ Tabla con los 3 sitios
 
 15. Eliminación
   ✓ Eliminar informe
   ✓ Sus versiones y archivos se eliminan
 
-Resultado: 160 correctas, 0 fallidas
+Resultado: 154 correctas, 0 fallidas
 ```

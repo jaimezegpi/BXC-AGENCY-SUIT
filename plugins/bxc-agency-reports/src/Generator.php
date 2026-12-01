@@ -78,7 +78,7 @@ final class Generator {
 		clean_post_cache( (int) $report['id'] );
 		bxc_core_service( 'summary' )->invalidate( Module::ID );
 		bxc_core_service( 'audit' )->log( Module::ID, 'generated', sprintf( 'Informe generado: %s (versión %d).', $report['title'], $row['version'] ), 'bxc_report', (int) $report['id'], array( 'version' => (int) $row['version'], 'version_id' => $version_id, 'user_id' => $user_id ) );
-		bxc_core_service( 'events' )->emit( 'report.generated', array( 'id' => (int) $report['id'], 'version' => (int) $row['version'], 'version_id' => $version_id, 'client_id' => (int) $report['client_id'], 'campaign_id' => (int) $report['campaign_id'], 'user_id' => $user_id ) );
+		bxc_core_service( 'events' )->emit( 'report.generated', array( 'id' => (int) $report['id'], 'version' => (int) $row['version'], 'version_id' => $version_id, 'client_id' => (int) $report['client_id'], 'user_id' => $user_id ) );
 		self::notify( $report, (int) $row['version'], $user_id, true );
 		Versions::retention( (int) $report['id'] );
 		return Versions::get( $version_id );

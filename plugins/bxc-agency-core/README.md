@@ -1,6 +1,6 @@
-# BXC Agency Core 1.3.1
+# BXC Agency Core 1.5.0
 
-Plugin central de **BXC Agency Suite**. Provee los servicios compartidos que usan todas las aplicaciones (EMMS, QR, URL, QR-CARD, TIMEUP, DATA-VIEWER, ASSETS, TASKS, REPORTS, CAMPAIGNS).
+Plugin central de **BXC Agency Suite**. Provee los servicios compartidos que usan todas las aplicaciones (EMMS, QR, URL, QR-CARD, TIMEUP, STATS, DATA-VIEWER, REPORTS).
 
 ## Requisitos
 - WordPress 6.4+ · PHP 8.1+ (extensiones: sodium, gd o imagick, fileinfo, curl)

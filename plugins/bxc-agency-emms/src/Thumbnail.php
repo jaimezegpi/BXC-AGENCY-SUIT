@@ -48,14 +48,6 @@ final class Thumbnail {
 		return 0;
 	}
 
-	private static function local_image( array $b ): ?string {
-		if ( $b['type'] !== 'image' || ! $b['asset_id'] || ! bxc_core()->modules()->is_active( 'assets' ) ) {
-			return null;
-		}
-		$path = bxc_core_service( 'assets.service' )->path( (int) $b['asset_id'] );
-		return $path && is_readable( $path ) ? $path : null;
-	}
-
 	/** PNG binario. */
 	public static function render( array $design ): string {
 		$s     = $design['settings'];
@@ -66,7 +58,6 @@ final class Thumbnail {
 		$x0 = 10;
 		$y  = 10.0;
 		imagefilledrectangle( $im, $x0, 10, $x0 + (int) ( $W * $scale ) - 1, self::HEIGHT, self::col( $im, $s['content_bg'] ) );
-		$cache = array();
 		foreach ( $design['rows'] as $r ) {
 			if ( $y > self::HEIGHT ) {
 				break;
@@ -82,9 +73,8 @@ final class Thumbnail {
 				$h     = $c['padding'][0] + $c['padding'][2];
 				$items = array();
 				foreach ( $c['blocks'] as $b ) {
-					$path = self::local_image( $b );
-					$info = $path ? ( $cache[ $path ] ??= @getimagesize( $path ) ) : null; // phpcs:ignore
-					$bh   = self::block_height( $b, $cin, $s, $info ?: null );
+					$path = null; // Las imágenes son URL externas: en la miniatura se dibuja un marcador.
+					$bh   = self::block_height( $b, $cin, $s, null );
 					$items[] = array( $b, $h, $bh, $path );
 					$h      += $bh;
 				}

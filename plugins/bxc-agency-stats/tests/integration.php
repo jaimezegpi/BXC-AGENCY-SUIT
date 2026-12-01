@@ -57,7 +57,7 @@ foreach ( $tables as $tb ) {
 	$wpdb->query( "TRUNCATE TABLE $t" );
 }
 $opt_backup = array();
-foreach ( array( 'bxc_stats_settings', 'bxc_stats_rolled', 'bxc_stats_migration' ) as $o ) {
+foreach ( array( 'bxc_stats_settings', 'bxc_stats_rolled', 'bxc_stats_migration', 'bxc_stats_remote' ) as $o ) {
 	$opt_backup[ $o ] = get_option( $o, null );
 }
 delete_option( 'bxc_stats_rolled' );
@@ -196,7 +196,7 @@ try {
 		t( 'Fuentes registradas para REPORTS', isset( $rs['stats.traffic'], $rs['stats.campaigns'], $rs['stats.events'] ) );
 	}
 	if ( Host::module_active( 'reports' ) ) {
-		$res = \BXC\Stats\ReportsSource::traffic( array( 'from' => $q['period']['from'], 'to' => $q['period']['to'], 'compare' => false, 'client_id' => 0, 'campaign_id' => 0, 'user_id' => $admin->ID ) );
+		$res = \BXC\Stats\ReportsSource::traffic( array( 'from' => $q['period']['from'], 'to' => $q['period']['to'], 'compare' => false, 'client_id' => 0, 'user_id' => $admin->ID ) );
 		t( 'Fuente REPORTS devuelve KPIs reales', 'real' === $res['status'] && 2 === $res['kpis'][0]['value'] );
 	}
 
@@ -296,7 +296,7 @@ try {
 	t( 'Modo registrado coincide con el detectado', get_option( 'bxc_stats_mode' ) === ( Host::core() ? 'core' : 'standalone' ) );
 	$meta = rest( 'GET', '/stats/meta' )->get_data();
 	t( 'meta.core refleja el modo', Host::core() === $meta['core'] );
-	t( 'Sin Core no se ofrecen PDF, campañas ni REPORTS', Host::core() || ( false === $meta['pdf'] && false === $meta['campaigns'] && array() === $meta['reports'] ) );
+	t( 'Sin Core no se ofrecen PDF ni REPORTS', Host::core() || ( false === $meta['pdf'] && ! isset( $meta['campaigns'] ) && array() === $meta['reports'] ) );
 	t( 'URL del panel', Host::core() ? str_contains( Host::url( 'stats' ), '/stats' ) : str_contains( Host::url( 'stats' ), 'admin.php?page=bxc-stats' ) );
 	$enc = \BXC\Stats\Lib\Crypto::encrypt( 'secreto-ñ' );
 	t( 'Cifrado propio: ida y vuelta', 'secreto-ñ' === \BXC\Stats\Lib\Crypto::decrypt( $enc ) );
@@ -350,6 +350,78 @@ try {
 		t( 'Suscriptor sin acceso a la actividad', in_array( rest( 'GET', '/stats/activity' )->get_status(), array( 401, 403 ), true ) );
 		wp_set_current_user( $admin->ID );
 	}
+
+	section( '11b. Conexión remota con DATA-VIEWER (2.2.0)' );
+	add_filter( 'bxc_stats_remote_allow_http', '__return_true' );
+	delete_option( 'bxc_stats_remote' );
+	$st0 = rest( 'GET', '/stats/remote' )->get_data();
+	t( 'Estado inicial: sin clave ni conexión', false === $st0['enabled'] && false === $st0['has_key'] && 0 === strpos( $st0['uid'], 'st-' ) );
+	$kr  = rest( 'POST', '/stats/remote/key' )->get_data();
+	t( 'Clave generada con formato bxcst_<kid>_<secreto> y conexión activa', (bool) preg_match( '/^bxcst_([0-9a-f]{8})_([A-Za-z0-9\-_]{43})$/', $kr['key'], $km ) && true === $kr['enabled'] );
+	$rawopt = get_option( 'bxc_stats_remote' );
+	t( 'El secreto se guarda cifrado', 0 === strpos( $rawopt['secret'], 'bxc1:' ) && false === strpos( wp_json_encode( $rawopt ), $km[2] ) );
+	t( 'El estado nunca devuelve el secreto', false === strpos( wp_json_encode( rest( 'GET', '/stats/remote' )->get_data() ), $km[2] ) );
+	$call = static function ( array $q, array $over = array() ) use ( $km, $kr ) {
+		$ts    = (string) ( $over['ts'] ?? time() );
+		$nonce = $over['nonce'] ?? bin2hex( random_bytes( 16 ) );
+		$sig   = hash_hmac( 'sha256', \BXC\Stats\Remote::string_to_sign( 'GET', \BXC\Stats\Remote::ROUTE, \BXC\Stats\Remote::canonical_query( $q ), $ts, $nonce, '' ), $over['secret'] ?? $km[2] );
+		$r     = new WP_REST_Request( 'GET', \BXC\Stats\Remote::ROUTE );
+		$r->set_query_params( $q );
+		foreach ( array( 'x_bxc_site' => $over['site'] ?? $kr['uid'], 'x_bxc_key' => $km[1], 'x_bxc_timestamp' => $ts, 'x_bxc_nonce' => $nonce, 'x_bxc_signature' => $sig ) as $h => $v ) {
+			$r->set_header( $h, $v );
+		}
+		wp_set_current_user( 0 );
+		$res = rest_do_request( $r );
+		$body = $res->get_data();
+		$ok   = is_array( $body ) && isset( $body['payload'] ) && hash_equals( hash_hmac( 'sha256', $nonce . "\n" . $body['timestamp'] . "\n" . $body['payload'], $km[2] ), $body['signature'] );
+		return array( $res->get_status(), $ok ? json_decode( $body['payload'], true ) : $body, $ok, $nonce );
+	};
+	[ $code, $p, $okp ] = $call( array( 'op' => 'ping' ) );
+	t( 'ping firmado (respuesta con firma válida)', 200 === $code && $okp && 200 === $p['status'] && BXC_STATS_VERSION === $p['data']['version'], wp_json_encode( $p ) );
+	wp_set_current_user( $admin->ID );
+	$lov = rest( 'GET', '/stats/overview', array( 'preset' => 'last_30', 'compare' => 'none' ) )->get_data();
+	[ $code, $p, $okp ] = $call( array( 'op' => 'overview', 'preset' => 'last_30', 'compare' => 'none' ) );
+	t( 'overview remoto: mismos datos que la API local', $okp && 200 === $p['status'] && isset( $p['data']['current']['sessions'] ) && $p['data']['current']['sessions'] === $lov['current']['sessions'], wp_json_encode( $p['data']['current'] ?? $p ) );
+	[ , $p ] = $call( array( 'op' => 'breakdown', 'dim' => 'channel', 'preset' => 'last_30' ) );
+	t( 'breakdown remoto', 200 === $p['status'] && ! empty( $p['data']['items'] ) );
+	[ , $p ] = $call( array( 'op' => 'events/items' ) );
+	t( 'Lista de eventos configurados remota', 200 === $p['status'] && isset( $p['data']['items'] ), wp_json_encode( $p ) );
+	[ , $p ] = $call( array( 'op' => 'export', 'dataset' => 'report', 'format' => 'csv', 'preset' => 'last_30' ) );
+	t( 'Exportación remota (binario en base64 con tipo y nombre)', 200 === $p['status'] && isset( $p['raw']['b64'] ) && false !== strpos( (string) $p['raw']['mime'], 'csv' ) && '' !== $p['raw']['filename'] && strlen( base64_decode( $p['raw']['b64'] ) ) > 20, wp_json_encode( array_diff_key( $p['raw'] ?? $p, array( 'b64' => 1 ) ) ) );
+	[ , $p ] = $call( array( 'op' => 'settings' ) );
+	t( 'Operación fuera de la lista blanca (ajustes) → 404', 404 === $p['status'] );
+	[ , $p ] = $call( array( 'op' => 'leads' ) );
+	t( 'Leads no compartidos → 403', 403 === $p['status'] && 'bxc_stats_leads_private' === $p['error']['code'] );
+	wp_set_current_user( $admin->ID );
+	rest( 'PUT', '/stats/remote', array(), array( 'leads' => true ) );
+	[ , $p ] = $call( array( 'op' => 'leads' ) );
+	t( 'Leads compartidos → lista', 200 === $p['status'] && isset( $p['data']['items'] ), wp_json_encode( $p ) );
+	[ $code ] = $call( array( 'op' => 'ping' ), array( 'secret' => str_repeat( 'x', 43 ) ) );
+	t( 'Firma incorrecta → 401', 401 === $code );
+	[ $code ] = $call( array( 'op' => 'ping' ), array( 'ts' => time() - 900 ) );
+	t( 'Marca de tiempo fuera de ventana → 401', 401 === $code );
+	[ $code ] = $call( array( 'op' => 'ping' ), array( 'site' => 'st-otro' ) );
+	t( 'UID de sitio incorrecto → 401', 401 === $code );
+	[ $code, , , $n1 ] = $call( array( 'op' => 'ping' ) );
+	[ $code2 ] = $call( array( 'op' => 'ping' ), array( 'nonce' => $n1 ) );
+	t( 'Nonce reutilizado (replay) → 401', 200 === $code && 401 === $code2 );
+	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient%bxc_stats_rfail_%'" );
+	wp_set_current_user( $admin->ID );
+	rest( 'PUT', '/stats/remote', array(), array( 'allowed_ips' => '203.0.113.9' ) );
+	[ $code ] = $call( array( 'op' => 'ping' ) );
+	t( 'IP no autorizada → 403', 403 === $code );
+	wp_set_current_user( $admin->ID );
+	rest( 'PUT', '/stats/remote', array(), array( 'allowed_ips' => '' ) );
+	$old = $km;
+	$kr2 = rest( 'POST', '/stats/remote/key' )->get_data();
+	[ $code ] = $call( array( 'op' => 'ping' ) );
+	t( 'Clave rotada: la anterior deja de funcionar', 401 === $code && $kr2['key'] !== $kr['key'] );
+	wp_set_current_user( $admin->ID );
+	rest( 'DELETE', '/stats/remote/key' );
+	t( 'Revocar desactiva la conexión', false === \BXC\Stats\Remote::status()['enabled'] && false === \BXC\Stats\Remote::status()['has_key'] );
+	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient%bxc_stats_rfail_%' OR option_name LIKE '_transient%bxc_stats_rrl_%'" );
+	remove_filter( 'bxc_stats_remote_allow_http', '__return_true' );
+	wp_set_current_user( $admin->ID );
 
 	section( '12. Limpieza' );
 	$wpdb->query( $wpdb->prepare( 'UPDATE ' . Installer::t( 'hits' ) . ' SET day = %s', wp_date( 'Y-m-d', time() - 500 * DAY_IN_SECONDS ) ) );

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1 — 2026-12-02
+Corrección. Sin cambios de esquema.
+- Panel con «Cannot read properties of undefined (reading 'sites')» tras actualizar desde 1.x: el navegador o una caché del hosting seguía sirviendo el `dataviewer.js` de 1.x junto al PHP de 2.0. El script pasa a `assets/viewer.js` (URL nueva, sin coincidencias en cachés) y el panel explica el caso inverso (PHP antiguo en caché) en vez de fallar.
+- Las respuestas del panel y del proxy de STATS se envían con `Cache-Control: no-store`. El resumen incluye `version`.
+
 ## 2.0.0 — 2026-12-01
 Reescrito sobre **BXC STATS** (suite paso 6). Requiere Core 1.5.0 y, en cada sitio, STATS 2.2.0+. Sustituye a DATA-LINK (retirado).
 - Conexión firmada con el STATS del sitio (URL + UID `st-…` + clave `bxcst_…` generada en *Estadísticas → Ajustes*), o con el STATS de este mismo sitio (origen local, sin clave).

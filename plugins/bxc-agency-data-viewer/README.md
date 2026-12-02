@@ -1,4 +1,4 @@
-# BXC Agency DATA-VIEWER 2.0.0
+# BXC Agency DATA-VIEWER 2.0.1
 
 Visor de **BXC STATS** de los sitios de la agencia y sus clientes. Conecta con el STATS de cada sitio y muestra, en solo lectura, todo lo que STATS maneja: resumen, tendencia, adquisición, campañas UTM, páginas, audiencia, eventos, conversiones, embudos, tiempo real, mapa de calor, exploración, informes, envíos programados y leads. Módulo de **BXC Agency Suite**; requiere BXC Agency Core.
 
@@ -11,7 +11,7 @@ Desde 2.0.0 sustituye a la pareja DATA-LINK + DATA-VIEWER 1.x: DATA-LINK se reti
 
 ## Instalación
 1. Actualizar **BXC Agency Core a 1.5.0**.
-2. Plugins → Añadir nuevo → Subir plugin → `bxc-agency-data-viewer-2.0.0.zip` → *Reemplazar la versión actual*.
+2. Plugins → Añadir nuevo → Subir plugin → `bxc-agency-data-viewer-2.0.1.zip` → *Reemplazar la versión actual*.
 3. En cada sitio: actualizar STATS a 2.2.0 y en *Estadísticas → Ajustes → Conexión con DATA-VIEWER* pulsar **Generar clave**. Copiar URL, UID y la clave (se muestra una sola vez).
 4. En la suite: *Data Viewer → Conectar sitio* → origen «Sitio remoto», pegar URL, UID y clave → **Probar conexión** → Guardar.
 

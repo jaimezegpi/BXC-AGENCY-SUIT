@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       BXC Agency DATA-VIEWER
  * Description:       Centro de datos de clientes: conecta el BXC STATS de cada sitio y muestra, en solo lectura, todo lo que mide (tráfico, adquisición, eventos, embudos, leads, informes y envíos).
- * Version:           2.0.0
+ * Version:           2.0.1
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Requires Plugins:  bxc-agency-core
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BXC_DATAVIEWER_VERSION', '2.0.0' );
+define( 'BXC_DATAVIEWER_VERSION', '2.0.1' );
 define( 'BXC_DATAVIEWER_FILE', __FILE__ );
 define( 'BXC_DATAVIEWER_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BXC_DATAVIEWER_URL', plugin_dir_url( __FILE__ ) );

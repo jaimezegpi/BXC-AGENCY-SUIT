@@ -255,6 +255,6 @@ final class Service {
 				'overview'      => $ov,
 			);
 		}
-		return array( 'totals' => $totals, 'sites' => $sites, 'alerts' => $alerts, 'local_available' => Client::local_available() );
+		return array( 'version' => BXC_DATAVIEWER_VERSION, 'totals' => $totals, 'sites' => $sites, 'alerts' => $alerts, 'local_available' => Client::local_available() );
 	}
 }

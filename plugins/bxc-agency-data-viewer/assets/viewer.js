@@ -62,6 +62,14 @@
 		el.appendChild( body );
 		const d = await api( 'dataviewer/overview' );
 		B.clear( body );
+		// Respuesta sin el formato de 2.x: el servidor ejecuta código PHP anterior (caché de PHP/OPcache, caché de
+		// página o archivos de 1.x que no se reemplazaron). Se explica en vez de fallar.
+		if ( ! d || typeof d !== 'object' || ! d.totals || ! Array.isArray( d.sites ) ) {
+			body.appendChild( h( 'div', { class: 'bxc-alert bxc-alert--critical' }, icon( 'alert' ), h( 'div', null,
+				h( 'strong', null, 'El servidor respondió con datos de una versión anterior de DATA-VIEWER.' ),
+				h( 'p', { style: { margin: '6px 0 0' } }, 'La interfaz es la 2.x, pero el PHP que responde no lo es. Vacíe la caché de PHP (OPcache) o la del plugin de caché del hosting y recargue. Si subió los archivos por FTP, reinstale el ZIP desde Plugins > Añadir nuevo > Subir plugin.' ) ) ) );
+			return;
+		}
 		const t = d.totals;
 		if ( ! t.sites ) {
 			body.appendChild( h( 'div', { class: 'bxc-card' }, h( 'div', { class: 'bxc-empty' }, icon( 'database', 40 ), h( 'h3', null, 'Ningún sitio conectado' ),

@@ -97,7 +97,7 @@ final class Module {
 				'assets'        => array(
 					'lib'       => BXC_DATAVIEWER_URL . 'assets/stats-ui.js',
 					'lib_style' => BXC_DATAVIEWER_URL . 'assets/stats.css',
-					'script'    => BXC_DATAVIEWER_URL . 'assets/dataviewer.js',
+					'script'    => BXC_DATAVIEWER_URL . 'assets/viewer.js',
 					'style'     => BXC_DATAVIEWER_URL . 'assets/dataviewer.css',
 				),
 			)

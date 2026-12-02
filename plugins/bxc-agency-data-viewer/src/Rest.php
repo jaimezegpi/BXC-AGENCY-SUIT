@@ -35,7 +35,9 @@ final class Rest {
 	}
 
 	public function overview( \WP_REST_Request $r ): \WP_REST_Response {
-		return new \WP_REST_Response( bxc_core_service( 'dataviewer.service' )->overview( absint( $r->get_param( 'client_id' ) ) ) );
+		$res = new \WP_REST_Response( bxc_core_service( 'dataviewer.service' )->overview( absint( $r->get_param( 'client_id' ) ) ) );
+		$res->header( 'Cache-Control', 'no-store, private' );
+		return $res;
 	}
 
 	private static function limited( string $what ): ?\WP_Error {
@@ -123,7 +125,9 @@ final class Rest {
 		if ( 'meta' === $op && is_array( $data ) ) {
 			$data = self::meta( $id, $data );
 		}
-		return new \WP_REST_Response( $data, (int) $res['status'] );
+		$out = new \WP_REST_Response( $data, (int) $res['status'] );
+		$out->header( 'Cache-Control', 'no-store, private' );
+		return $out;
 	}
 
 	/** Ajusta los metadatos de STATS al modo de solo lectura del visor. */

@@ -27,6 +27,9 @@ final class ModuleRegistry {
 		'monitoring' => 'Monitoreo y analítica',
 	);
 
+	/** Módulos retirados de la suite (1.5.0): si su plugin sigue activo, no se cargan. */
+	public const RETIRED = array( 'campaigns' => 'CAMPAIGNS', 'tasks' => 'TASKS', 'assets' => 'ASSETS' );
+
 	public function __construct( private Container $container ) {}
 
 	/** @param array<string,mixed> $declaration */
@@ -45,6 +48,13 @@ final class ModuleRegistry {
 				}
 			}
 
+			if ( isset( self::RETIRED[ $module->id ] ) ) {
+				$module->status         = Module::STATUS_INCOMPATIBLE;
+				$module->status_message = sprintf( 'BXC %s se retiró de la suite en Core 1.5.0 y no se carga. Desactive y elimine el plugin (sus datos se conservan salvo que haya activado su borrado).', self::RETIRED[ $module->id ] );
+				$this->modules[ $module->id ] = $module;
+				ErrorLog::write( 'warning', $module->id, $module->status_message );
+				return false;
+			}
 			if ( ! version_compare( BXC_CORE_VERSION, $module->requires_core, '>=' ) ) {
 				$module->status         = Module::STATUS_INCOMPATIBLE;
 				$module->status_message = sprintf( 'Requiere BXC Core %s o superior (instalado %s).', $module->requires_core, BXC_CORE_VERSION );

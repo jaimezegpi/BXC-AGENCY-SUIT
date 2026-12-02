@@ -44,8 +44,8 @@ abstract class Marketing {
 		if ( ! $sites ) {
 			return S::kpi( 'sessions', $label, null, 'int', null, 'unavailable', 'No hay sitios conectados en el alcance.' );
 		}
-		$cur  = DataViewer::attributed( $sites, $pairs, $ctx['from'], $ctx['to'] );
-		$prev = $ctx['compare'] ? DataViewer::attributed( $sites, $pairs, $ctx['prev_from'], $ctx['prev_to'] ) : null;
+		$cur  = DataViewer::attributed( $sites, $pairs, $ctx['from'], $ctx['to'], (int) $ctx['user_id'] );
+		$prev = $ctx['compare'] ? DataViewer::attributed( $sites, $pairs, $ctx['prev_from'], $ctx['prev_to'], (int) $ctx['user_id'] ) : null;
 		return S::kpi( 'sessions', $label, $cur, 'int', null === $prev ? null : S::delta( $cur, $prev ), 'real', 'Sesiones con los UTM de las piezas, medidas en los sitios conectados.' );
 	}
 

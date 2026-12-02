@@ -5,6 +5,19 @@
 	const canDelete = () => B.can( 'bxc_reports_delete' );
 	const STATUS = { draft: [ '', 'Borrador' ], ready: [ 'success', 'Generado' ], archived: [ '', 'Archivado' ] };
 	const VSTATUS = { queued: [ 'info', 'En cola' ], running: [ 'info', 'Generando…' ], done: [ 'success', 'Lista' ], error: [ 'critical', 'Error' ] };
+	/** Botón de carga de imagen (POST reports/image). */
+	function uploadButton( label, onDone ) {
+		const file = h( 'input', { type: 'file', accept: 'image/png,image/jpeg,image/gif', hidden: true } );
+		const btn = h( 'button', { class: 'bxc-btn bxc-btn--secondary bxc-btn--sm', type: 'button', onclick: () => file.click() }, icon( 'upload', 14 ), label );
+		file.onchange = async () => {
+			if ( ! file.files[ 0 ] ) return;
+			const fd = new FormData();
+			fd.append( 'file', file.files[ 0 ] );
+			try { onDone( await api( 'reports/image', { method: 'POST', body: fd } ) ); } catch ( e ) { B.errorToast( e ); }
+			file.value = '';
+		};
+		return h( 'span', null, file, btn );
+	}
 	const SEC_ICON = { summary: 'list', data: 'activity', text: 'file', image: 'image', conclusions: 'flag', pagebreak: 'columns' };
 	let META = null;
 	const meta = async () => ( META = META || await api( 'reports/meta' ) );
@@ -87,10 +100,9 @@
 		} else if ( s.type === 'text' || s.type === 'conclusions' ) {
 			body.appendChild( h( 'label', { class: 'bxc-field' }, h( 'span', { class: 'bxc-label' }, 'Texto' ), h( 'textarea', { class: 'bxc-textarea', rows: 6, oninput: ( e ) => set( 'content', e.target.value ) }, s.content || '' ), h( 'span', { class: 'bxc-help' }, 'Admite párrafos y formato básico (<p>, <strong>, <em>, <ul>, <li>, <h3>, enlaces). Una sección vacía no aparece en el informe.' ) ) );
 		} else if ( s.type === 'image' ) {
-			const name = h( 'span', { class: 'bxc-small bxc-muted' }, s.asset_id ? 'Recurso #' + s.asset_id : 'Sin imagen' );
-			body.appendChild( h( 'div', { class: 'bxc-row' },
-				h( 'button', { class: 'bxc-btn bxc-btn--secondary bxc-btn--sm', type: 'button', disabled: ! m.can.assets, onclick: async () => { const a = await B.pickAsset( { kind: '' } ); if ( a ) { s.asset_id = a.asset_id || a.id; name.textContent = a.name; onChange(); } } }, icon( 'image', 14 ), 'Elegir de recursos' ), name ) );
-			if ( ! m.can.assets ) body.appendChild( h( 'p', { class: 'bxc-help' }, 'Requiere el módulo de recursos (ASSETS) y permiso para verlo.' ) );
+			const name = h( 'span', { class: 'bxc-small bxc-muted' }, s.media_id ? 'Imagen #' + s.media_id : 'Sin imagen' );
+			body.appendChild( h( 'div', { class: 'bxc-row' }, uploadButton( 'Subir imagen', ( r ) => { s.media_id = r.media_id; name.textContent = r.name; onChange(); } ), name ) );
+			body.appendChild( h( 'p', { class: 'bxc-help' }, 'PNG, JPG o GIF de hasta 3 MB. Se guarda como archivo privado del informe.' ) );
 			body.appendChild( h( 'label', { class: 'bxc-field' }, h( 'span', { class: 'bxc-label' }, 'Pie de imagen' ), h( 'input', { class: 'bxc-input', value: s.caption || '', oninput: ( e ) => set( 'caption', e.target.value ) } ) ) );
 		} else if ( s.type === 'summary' ) {
 			body.appendChild( h( 'p', { class: 'bxc-help' }, 'Se redacta automáticamente con los indicadores principales y los puntos de atención de las demás secciones. Nunca inventa valores.' ) );
@@ -141,7 +153,7 @@
 	async function builder( ctx, rec ) {
 		const m = await meta();
 		const isNew = ! rec;
-		const state = rec ? JSON.parse( JSON.stringify( rec ) ) : { title: '', subtitle: '', report_type: 'executive', template: 'executive', client_id: 0, campaign_id: 0, period: { preset: 'last_30', compare: true }, sections: [], branding: { show_cover: true }, notes: '' };
+		const state = rec ? JSON.parse( JSON.stringify( rec ) ) : { title: '', subtitle: '', report_type: 'executive', template: 'executive', client_id: 0, period: { preset: 'last_30', compare: true }, sections: [], branding: { show_cover: true }, notes: '' };
 		const fromTpl = ctx.query.template ? m.custom.find( ( t ) => t.id === ctx.query.template ) : null;
 		if ( isNew && fromTpl ) Object.assign( state, { report_type: fromTpl.report_type, template: fromTpl.design, sections: fromTpl.sections, branding: fromTpl.branding } );
 		if ( isNew && ! fromTpl ) state.sections = JSON.parse( JSON.stringify( m.types.find( ( t ) => t.key === state.report_type ).sections ) );
@@ -192,22 +204,21 @@
 			B.field( { label: 'Subtítulo', name: 'subtitle', value: state.subtitle, span: true } ),
 			typeSel, designSel,
 			B.clientPicker( { value: state.client_id } ),
-			B.recordPicker( { module: 'campaigns', name: 'campaign_id', value: state.campaign_id, label: 'Campaña (opcional)', emptyLabel: '— Sin campaña —' } ),
 			presetSel, h( 'div', { class: 'bxc-field' }, h( 'span', { class: 'bxc-label' }, ' ' ), compare ),
 			h( 'div', { style: { gridColumn: '1 / -1' } }, dates ) );
 		general.addEventListener( 'change', changed );
 		general.addEventListener( 'input', ( e ) => e.target.name === 'title' || e.target.name === 'subtitle' ? changed() : null );
 
 		const b = state.branding;
-		const logoName = h( 'span', { class: 'bxc-small bxc-muted' }, b.logo_asset_id ? 'Recurso #' + b.logo_asset_id : 'Automático: logotipo del cliente en Recursos' );
+		const logoName = h( 'span', { class: 'bxc-small bxc-muted' }, b.logo_media_id ? 'Imagen #' + b.logo_media_id : 'Sin logotipo' );
 		const brand = h( 'div', { class: 'bxc-form-grid' },
 			B.field( { label: 'Color principal', name: 'primary', type: 'color', value: b.primary || '#1f3a5f', help: 'Se aplica con el diseño «Personalizada» o si lo cambia.' } ),
 			B.field( { label: 'Color de acento', name: 'accent', type: 'color', value: b.accent || '#2f80ed' } ),
 			B.field( { label: 'Nombre de la agencia', name: 'agency_name', value: b.agency_name || '', placeholder: 'Por defecto: nombre del sitio' } ),
 			B.field( { label: 'Pie de página', name: 'footer', value: b.footer || '' } ),
 			h( 'div', { class: 'bxc-field', style: { gridColumn: '1 / -1' } }, h( 'span', { class: 'bxc-label' }, 'Logotipo' ), h( 'div', { class: 'bxc-row' },
-				h( 'button', { class: 'bxc-btn bxc-btn--secondary bxc-btn--sm', type: 'button', disabled: ! m.can.assets, onclick: async () => { const a = await B.pickAsset( { kind: 'logo' } ); if ( a ) { b.logo_asset_id = a.asset_id || a.id; logoName.textContent = a.name; changed(); } } }, icon( 'image', 14 ), 'Elegir' ),
-				h( 'button', { class: 'bxc-btn bxc-btn--ghost bxc-btn--sm', type: 'button', onclick: () => { b.logo_asset_id = 0; logoName.textContent = 'Automático: logotipo del cliente en Recursos'; changed(); } }, 'Automático' ), logoName ) ),
+				uploadButton( 'Subir logotipo', ( r ) => { b.logo_media_id = r.media_id; logoName.textContent = r.name; changed(); } ),
+				h( 'button', { class: 'bxc-btn bxc-btn--ghost bxc-btn--sm', type: 'button', onclick: () => { b.logo_media_id = 0; logoName.textContent = 'Sin logotipo'; changed(); } }, 'Quitar' ), logoName ) ),
 			h( 'div', { class: 'bxc-row', style: { gridColumn: '1 / -1' } },
 				[ [ 'show_cover', 'Portada' ], [ 'show_toc', 'Índice' ], [ 'confidential', 'Marcar como confidencial' ] ].map( ( [ k, l ] ) => h( 'label', { class: 'bxc-check' }, h( 'input', { type: 'checkbox', name: k, checked: !! b[ k ] } ), l ) ) ) );
 		let colorTouched = { primary: !! b.primary, accent: !! b.accent };
@@ -219,11 +230,10 @@
 			const br = B.formData( brand );
 			state.title = g.title; state.subtitle = g.subtitle; state.report_type = g.report_type; state.template = g.template;
 			state.client_id = Number( g.client_id ) || 0;
-			if ( g.campaign_id !== undefined ) state.campaign_id = Number( g.campaign_id ) || 0;
 			state.period = { preset: g.preset, from: g.from || '', to: g.to || '', compare: !! general.querySelector( '[name=compare]' ).checked };
 			Object.assign( b, { agency_name: br.agency_name, footer: br.footer, primary: colorTouched.primary ? br.primary : '', accent: colorTouched.accent ? br.accent : '' } );
 			[ 'show_cover', 'show_toc', 'confidential' ].forEach( ( k ) => ( b[ k ] = !! brand.querySelector( '[name=' + k + ']' ).checked ) );
-			return { title: state.title, subtitle: state.subtitle, report_type: state.report_type, template: state.template, client_id: state.client_id, campaign_id: state.campaign_id, period: state.period, sections: state.sections, branding: b, notes: state.notes || '' };
+			return { title: state.title, subtitle: state.subtitle, report_type: state.report_type, template: state.template, client_id: state.client_id, period: state.period, sections: state.sections, branding: b, notes: state.notes || '' };
 		}
 
 		const save = h( 'button', { class: 'bxc-btn', type: 'button' }, isNew ? 'Crear informe' : 'Guardar cambios' );
@@ -329,8 +339,6 @@
 			more.push( { label: 'Duplicar', icon: 'copy', onClick: async () => { try { const r = await api( 'reports/items/' + rep.id + '/duplicate', { method: 'POST' } ); B.toast( 'Informe duplicado.', 'success' ); B.navigate( r.route ); } catch ( e ) { B.errorToast( e ); } } } );
 			more.push( { label: 'Guardar como plantilla', icon: 'layers', onClick: () => saveTemplate( rep ) } );
 		}
-		// «Crear tarea» lo aporta TASKS como acción de registro; aquí se ofrece la variante con el contexto del informe.
-		if ( m.can.tasks && canEdit() ) more.push( { label: 'Tarea de seguimiento con resumen del informe', icon: 'tasks', onClick: () => taskDialog( rep ) } );
 		if ( canEdit() && rep.status !== 'archived' ) more.push( { label: 'Archivar', icon: 'archive', onClick: async () => { try { await api( 'reports/items/' + rep.id, { method: 'PUT', body: { status: 'archived' } } ); B.toast( 'Informe archivado.', 'success' ); B.navigate( 'reports' ); } catch ( e ) { B.errorToast( e ); } } } );
 		if ( canDelete() ) more.push( 'sep', { label: 'Eliminar', icon: 'trash', danger: true, onClick: async () => {
 			if ( ! await B.confirm( { title: 'Eliminar informe', message: '¿Eliminar «' + rep.title + '» y todas sus versiones (PDF y HTML)? No se puede deshacer.', confirmLabel: 'Eliminar', danger: true } ) ) return;
@@ -375,17 +383,6 @@
 		} ) );
 	}
 
-	function taskDialog( rep ) {
-		const title = h( 'input', { class: 'bxc-input', value: 'Seguimiento de informe: ' + rep.title, 'aria-label': 'Título de la tarea' } );
-		const due = h( 'input', { class: 'bxc-input', type: 'date', 'aria-label': 'Vencimiento' } );
-		const desc = h( 'textarea', { class: 'bxc-textarea', rows: 3, placeholder: 'Acciones a realizar a partir del informe…', 'aria-label': 'Descripción' } );
-		const ok = h( 'button', { class: 'bxc-btn', type: 'button' }, 'Crear tarea' );
-		const md = B.modal( { title: 'Crear tarea de seguimiento', body: h( 'div', { class: 'bxc-stack' }, title, h( 'label', { class: 'bxc-field' }, h( 'span', { class: 'bxc-label' }, 'Vencimiento' ), due ), desc, h( 'p', { class: 'bxc-help', style: { margin: 0 } }, 'La tarea queda vinculada al informe, al cliente y a la campaña.' ) ), actions: [ ok ] } );
-		ok.addEventListener( 'click', () => B.withLoading( ok, async () => {
-			try { const r = await api( 'reports/items/' + rep.id + '/task', { method: 'POST', body: { title: title.value, due_date: due.value, description: desc.value } } ); md.close(); B.toast( 'Tarea creada.', 'success' ); B.navigate( r.route ); } catch ( e ) { B.errorToast( e ); }
-		} ) );
-	}
-
 	/* ================================================================ Plantillas */
 	B.registerView( 'reports/templates', { title: 'Plantillas de informe', async render( ctx ) {
 		META = null;
@@ -417,16 +414,4 @@
 		ctx.el.appendChild( h( 'div', { style: { marginTop: '16px' } }, card( 'Estructura por tipo de informe', h( 'div', { class: 'bxc-table-wrap' }, h( 'table', { class: 'bxc-table' }, h( 'thead', null, h( 'tr', null, h( 'th', null, 'Tipo' ), h( 'th', null, 'Diseño sugerido' ), h( 'th', null, 'Secciones' ) ) ),
 			h( 'tbody', null, m.types.map( ( t ) => h( 'tr', null, h( 'td', null, h( 'strong', null, t.label ) ), h( 'td', null, ( m.designs.find( ( x ) => x.key === t.design ) || {} ).label ), h( 'td', { class: 'bxc-small' }, t.sections.map( ( s ) => s.type === 'data' ? sourceLabel( m, s.source ) : ( s.title || m.section_types[ s.type ] ) ).join( ' · ' ) ) ) ) ) ) ) ) ) );
 	} } );
-
-	/* ================================================================ Integración: panel de campaña */
-	B.registerRecordAction( ( module, record ) => {
-		if ( module !== 'campaigns' || ! B.can( 'bxc_reports_edit' ) || ! record || ! record.id ) return null;
-		return h( 'button', { class: 'bxc-btn bxc-btn--secondary', type: 'button', onclick: async () => {
-			try {
-				const r = await api( 'reports/items', { method: 'POST', body: { title: 'Informe de campaña: ' + ( record.name || record.title ), report_type: 'campaign', template: 'marketing', campaign_id: record.id, client_id: record.client_id || 0, period: { preset: record.start_date ? 'campaign' : 'last_30', compare: true } } } );
-				B.toast( 'Informe de campaña creado.', 'success' );
-				B.navigate( r.route + '/edit' );
-			} catch ( e ) { B.errorToast( e ); }
-		} }, icon( 'report', 16 ), 'Crear informe' );
-	} );
 }( window.BXC ) );

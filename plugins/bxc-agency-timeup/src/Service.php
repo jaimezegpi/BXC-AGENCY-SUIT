@@ -218,39 +218,4 @@ final class Service {
 			'errors'    => array( 'items' => array_map( static fn( $e ) => array_diff_key( $e, array( 'results' => 1 ) ), $errors ), 'total' => $err_total ),
 		);
 	}
-
-	/** Crea una tarea de revisión técnica en TASKS a partir de un incidente. */
-	public function create_task( int $incident_id ): array|\WP_Error {
-		if ( ! bxc_core()->modules()->is_active( 'tasks' ) ) {
-			return new \WP_Error( 'bxc_tasks_off', 'El módulo de tareas no está activo.', array( 'status' => 400 ) );
-		}
-		$i = Repository::incident( $incident_id );
-		if ( ! $i ) {
-			return new \WP_Error( 'bxc_not_found', 'Incidente no encontrado.', array( 'status' => 404 ) );
-		}
-		if ( $i['task_id'] ) {
-			return new \WP_Error( 'bxc_exists', 'Este incidente ya tiene una tarea asociada.', array( 'status' => 409, 'task_id' => $i['task_id'] ) );
-		}
-		$m   = Module::type()->get( $i['monitor_id'] );
-		$tid = bxc_core_service( 'tasks.service' )->create(
-			array(
-				'title'         => 'Revisión técnica: ' . $i['title'],
-				'description'   => $i['message'] . "\n\nURL: " . ( $m['url'] ?? '' ) . "\nInicio del incidente: " . $i['started_at'],
-				'priority'      => 'critical' === $i['severity'] ? 'urgent' : 'high',
-				'owner_id'      => get_current_user_id(),
-				'client_id'     => (int) ( $m['client_id'] ?? 0 ),
-				'campaign_id'   => (int) ( $m['campaign_id'] ?? 0 ),
-				'origin_module' => Module::ID,
-				'origin_id'     => $i['monitor_id'],
-				'due_date'      => wp_date( 'Y-m-d' ),
-				'tags'          => array( 'timeup', 'incidente' ),
-			)
-		);
-		if ( is_wp_error( $tid ) ) {
-			return $tid;
-		}
-		Repository::update_incident( $incident_id, array( 'task_id' => $tid ) );
-		Repository::event( $i['monitor_id'], 'task', 'Tarea de revisión creada', array( 'task_id' => $tid, 'incident_id' => $incident_id ) );
-		return Repository::incident( $incident_id );
-	}
 }

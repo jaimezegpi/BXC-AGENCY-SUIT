@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
  *     'indicators' => [ 'uptime' => 'Disponibilidad', … ], 'displays' => [ 'kpis', 'chart', 'table' ],
  *     'fetch' => callable( array $ctx ): array,   // ver Sources::result()
  *   ]
- * Contexto: client_id, campaign_id, from, to, prev_from, prev_to, days, compare, user_id.
+ * Contexto: client_id, from, to, prev_from, prev_to, days, compare, user_id.
  * REPORTS incluye adaptadores para los módulos de la suite (src/Sources/*); son de solo lectura.
  * Todo valor indica su naturaleza: real (medido), estimate (estimado) o unavailable (no disponible).
  */
@@ -23,8 +23,6 @@ final class Sources {
 	public static function all(): array {
 		if ( null === self::$cache ) {
 			$builtin = array_merge(
-				Sources\Campaigns::datasets(),
-				Sources\Tasks::datasets(),
 				Sources\Emms::datasets(),
 				Sources\Qr::datasets(),
 				Sources\Url::datasets(),
@@ -72,7 +70,7 @@ final class Sources {
 	}
 
 	/**
-	 * Ejecuta un dataset con controles: módulo activo, permiso del usuario, requisitos (cliente/campaña), errores aislados.
+	 * Ejecuta un dataset con controles: módulo activo, permiso del usuario, requisitos (cliente), errores aislados.
 	 */
 	public static function fetch( string $key, array $ctx ): array {
 		$d = self::get( $key );
@@ -85,11 +83,8 @@ final class Sources {
 		if ( ! empty( $d['cap'] ) && ! user_can( (int) $ctx['user_id'], (string) $d['cap'] ) ) {
 			return self::unavailable( 'El usuario que generó el informe no tiene permiso para ver estos datos.', $key, $d );
 		}
-		if ( 'campaign' === ( $d['needs'] ?? '' ) && empty( $ctx['campaign_id'] ) ) {
-			return self::unavailable( 'Seleccione una campaña para esta sección.', $key, $d );
-		}
-		if ( 'client' === ( $d['needs'] ?? '' ) && empty( $ctx['client_id'] ) && empty( $ctx['campaign_id'] ) ) {
-			return self::unavailable( 'Seleccione un cliente o una campaña para esta sección.', $key, $d );
+		if ( 'client' === ( $d['needs'] ?? '' ) && empty( $ctx['client_id'] ) ) {
+			return self::unavailable( 'Seleccione un cliente para esta sección.', $key, $d );
 		}
 		try {
 			$r = (array) call_user_func( $d['fetch'], $ctx );
@@ -148,15 +143,9 @@ final class Sources {
 		return $r;
 	}
 
-	/** Registros de un módulo para el alcance del informe: campaña (si tiene registros) o cliente. @return int[] */
+	/** Registros de un módulo para el alcance del informe: los del cliente o todos. @return int[] */
 	public static function scope_ids( \BXC\Core\Records\RecordType $type, array $ctx, bool $include_archived = false ): array {
 		$base = array( 'include_archived' => $include_archived );
-		if ( ! empty( $ctx['campaign_id'] ) ) {
-			[ $items ] = $type->query( $base + array( 'campaign_id' => (int) $ctx['campaign_id'] ), 500, 0 );
-			if ( $items || empty( $ctx['client_id'] ) ) {
-				return array_map( static fn( $i ) => (int) $i['id'], $items );
-			}
-		}
 		if ( ! empty( $ctx['client_id'] ) ) {
 			[ $items ] = $type->query( $base + array( 'client_id' => (int) $ctx['client_id'] ), 500, 0 );
 			return array_map( static fn( $i ) => (int) $i['id'], $items );
@@ -165,14 +154,8 @@ final class Sources {
 		return array_map( static fn( $i ) => (int) $i['id'], $items );
 	}
 
-	/** Etiqueta de alcance para notas ("de la campaña X" / "del cliente Y" / "de toda la agencia"). */
+	/** Etiqueta de alcance para notas ("del cliente Y" / "de toda la agencia"). */
 	public static function scope_label( array $ctx ): string {
-		if ( ! empty( $ctx['campaign_id'] ) && bxc_core()->modules()->is_active( 'campaigns' ) ) {
-			$c = \BXC\Campaigns\Module::type()->get( (int) $ctx['campaign_id'] );
-			if ( $c ) {
-				return 'de la campaña «' . $c['name'] . '»';
-			}
-		}
 		if ( ! empty( $ctx['client_id'] ) ) {
 			$c = bxc_core_service( 'clients' )->get( (int) $ctx['client_id'] );
 			if ( $c ) {

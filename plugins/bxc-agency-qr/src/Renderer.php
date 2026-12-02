@@ -34,7 +34,6 @@ final class Renderer {
 			'eye_frame'      => 'square',
 			'eye_ball'       => 'square',
 			'eye_color'      => '',
-			'logo_asset_id'  => 0,
 			'logo_media_id'  => 0,
 			'logo_size'      => 0.2,
 			'margin'         => 4,
@@ -56,7 +55,6 @@ final class Renderer {
 		$o['module']         = in_array( $s['module'] ?? '', self::MODULES, true ) ? $s['module'] : 'square';
 		$o['eye_frame']      = in_array( $s['eye_frame'] ?? '', self::EYES, true ) ? $s['eye_frame'] : 'square';
 		$o['eye_ball']       = in_array( $s['eye_ball'] ?? '', self::EYES, true ) ? $s['eye_ball'] : 'square';
-		$o['logo_asset_id']  = absint( $s['logo_asset_id'] ?? 0 );
 		$o['logo_media_id']  = absint( $s['logo_media_id'] ?? 0 );
 		$o['logo_size']      = round( max( 0.1, min( 0.25, (float) ( $s['logo_size'] ?? 0.2 ) ) ), 2 );
 		$o['margin']         = max( 4, min( 10, (int) ( $s['margin'] ?? 4 ) ) );

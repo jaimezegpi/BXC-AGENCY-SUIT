@@ -26,8 +26,19 @@ final class Shell {
 		}
 		$styles = array( 'bxc-design-system', 'bxc-app' );
 		foreach ( $this->c->get( 'modules' )->visible() as $m ) {
+			// «lib» / «lib_style»: biblioteca propia que se carga antes del script/estilo del módulo (p. ej. la interfaz de STATS en DATA-VIEWER).
+			$deps = array( 'bxc-core' );
+			if ( ! empty( $m->assets['lib'] ) ) {
+				wp_register_script( 'bxc-mod-' . $m->id . '-lib', esc_url_raw( $m->assets['lib'] ), array( 'bxc-core' ), $m->version, true );
+				$scripts[] = 'bxc-mod-' . $m->id . '-lib';
+				$deps[]    = 'bxc-mod-' . $m->id . '-lib';
+			}
+			if ( ! empty( $m->assets['lib_style'] ) ) {
+				wp_register_style( 'bxc-mod-' . $m->id . '-lib', esc_url_raw( $m->assets['lib_style'] ), array( 'bxc-design-system' ), $m->version );
+				$styles[] = 'bxc-mod-' . $m->id . '-lib';
+			}
 			if ( ! empty( $m->assets['script'] ) ) {
-				wp_register_script( 'bxc-mod-' . $m->id, esc_url_raw( $m->assets['script'] ), array( 'bxc-core' ), $m->version, true );
+				wp_register_script( 'bxc-mod-' . $m->id, esc_url_raw( $m->assets['script'] ), $deps, $m->version, true );
 				$scripts[] = 'bxc-mod-' . $m->id;
 			}
 			if ( ! empty( $m->assets['style'] ) ) {

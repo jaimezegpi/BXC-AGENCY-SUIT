@@ -233,7 +233,7 @@
 	async function editor( ctx, m ) {
 		const M = await meta();
 		const isNew = ! m;
-		m = m || { name: '', url: '', status: 'active', frequency: '15m', checks: M.defaults.checks, config: M.defaults.config, alerts: M.defaults.alerts, tags: [], notes: '', client_id: 0, campaign_id: 0 };
+		m = m || { name: '', url: '', status: 'active', frequency: '15m', checks: M.defaults.checks, config: M.defaults.config, alerts: M.defaults.alerts, tags: [], notes: '', client_id: 0 };
 		const defs = Object.fromEntries( M.checks.map( ( c ) => [ c.key, c ] ) );
 		const err = h( 'div' );
 		const save = h( 'button', { class: 'bxc-btn', type: 'submit' }, isNew ? 'Crear monitor' : 'Guardar cambios' );
@@ -258,7 +258,6 @@
 					B.field( { label: 'Frecuencia', name: 'frequency', type: 'select', value: m.frequency, options: M.frequencies } ),
 					B.field( { label: 'Estado', name: 'status', type: 'select', value: m.status, options: [ { value: 'active', label: 'Activo' }, { value: 'paused', label: 'En pausa' }, { value: 'archived', label: 'Archivado' } ] } ),
 					B.clientPicker( { value: m.client_id } ),
-					B.recordPicker( { module: 'campaigns', name: 'campaign_id', value: m.campaign_id, label: 'Campaña (opcional)' } ),
 					B.field( { label: 'Etiquetas', name: 'tags', value: ( m.tags || [] ).join( ', ' ), help: 'Separadas por coma.' } ),
 					B.field( { label: 'Observaciones', name: 'notes', type: 'textarea', value: m.notes, span: true } ) ) ),
 			h( 'div', { class: 'bxc-card bxc-stack' }, h( 'h2', { class: 'bxc-h3' }, 'Controles y alertas' ),
@@ -293,7 +292,6 @@
 		const body = () => {
 			const d = B.formData( f );
 			const out = { name: d.name, url: d.url, frequency: d.frequency, status: d.status, client_id: d.client_id, tags: d.tags, notes: d.notes, checks: {}, config: {}, alerts: { types: {}, severity: {} } };
-			if ( d.campaign_id !== undefined ) out.campaign_id = d.campaign_id;
 			Object.entries( d ).forEach( ( [ k, v ] ) => {
 				const p = k.split( '.' );
 				if ( p[ 0 ] === 'checks' ) out.checks[ p[ 1 ] ] = v;
@@ -486,9 +484,9 @@
 		const canEdit = B.can( 'bxc_timeup_edit' );
 		const act = async ( action, btn ) => B.withLoading( btn, async () => {
 			try {
-				const r = await api( 'timeup/incidents/' + i.id + '/' + action, { method: 'POST' } );
-				B.toast( action === 'task' ? 'Tarea de revisión creada.' : action === 'ack' ? 'Incidente reconocido: no se enviarán recordatorios.' : 'Incidente cerrado.', 'success' );
-				if ( action === 'task' && r.task_id ) B.navigate( 'tasks/' + r.task_id ); else after();
+				await api( 'timeup/incidents/' + i.id + '/' + action, { method: 'POST' } );
+				B.toast( action === 'ack' ? 'Incidente reconocido: no se enviarán recordatorios.' : 'Incidente cerrado.', 'success' );
+				after();
 			} catch ( e ) { B.errorToast( e ); }
 		} );
 		const btn = ( label, action, ic ) => { const b = h( 'button', { class: 'bxc-btn bxc-btn--secondary bxc-btn--sm', type: 'button' }, icon( ic, 14 ), label ); b.onclick = () => act( action, b ); return b; };
@@ -499,12 +497,10 @@
 					h( 'div', { class: 'bxc-row', style: { gap: '6px' } }, sevBadge( i.severity ), open ? h( 'span', { class: 'bxc-badge bxc-badge--critical' }, 'Abierto' ) : h( 'span', { class: 'bxc-badge bxc-badge--success' }, 'Resuelto' ), i.acknowledged && open ? h( 'span', { class: 'bxc-badge' }, 'Reconocido' ) : null ),
 					h( 'div', { style: { fontWeight: 600, marginTop: '4px' } }, showMonitor ? h( 'a', { href: B.routeHref( 'timeup/' + i.monitor_id ), 'data-route': 'timeup/' + i.monitor_id }, i.monitor_name ) : null, showMonitor ? ' · ' : null, i.check_label ),
 					h( 'div', { class: 'bxc-small' }, i.message ),
-					h( 'div', { class: 'bxc-small bxc-muted' }, fmt.datetime( i.started_at ) + ( i.resolved_at ? ' → ' + fmt.datetime( i.resolved_at ) : '' ) + ' · ' + dur( i.duration_s ) + ' · ' + i.occurrences + ( i.occurrences === 1 ? ' detección' : ' detecciones' ) + ( i.notify_count ? ' · ' + i.notify_count + ( i.notify_count === 1 ? ' aviso' : ' avisos' ) : '' ) ) ),
-				i.task_id ? h( 'a', { class: 'bxc-btn bxc-btn--ghost bxc-btn--sm', href: B.routeHref( 'tasks/' + i.task_id ), 'data-route': 'tasks/' + i.task_id }, icon( 'tasks', 14 ), 'Tarea' ) : null ),
-			canEdit && ( open || ( ! i.task_id && META && META.tasks ) ) ? h( 'div', { class: 'bxc-row', style: { gap: '6px', marginTop: '8px' } },
+					h( 'div', { class: 'bxc-small bxc-muted' }, fmt.datetime( i.started_at ) + ( i.resolved_at ? ' → ' + fmt.datetime( i.resolved_at ) : '' ) + ' · ' + dur( i.duration_s ) + ' · ' + i.occurrences + ( i.occurrences === 1 ? ' detección' : ' detecciones' ) + ( i.notify_count ? ' · ' + i.notify_count + ( i.notify_count === 1 ? ' aviso' : ' avisos' ) : '' ) ) ) ),
+			canEdit && open ? h( 'div', { class: 'bxc-row', style: { gap: '6px', marginTop: '8px' } },
 				open && ! i.acknowledged ? btn( 'Reconocer', 'ack', 'eye' ) : null,
-				open ? btn( 'Cerrar', 'resolve', 'check' ) : null,
-				! i.task_id && META && META.tasks && B.can( 'bxc_tasks_edit' ) ? btn( 'Crear tarea', 'task', 'tasks' ) : null ) : null );
+				open ? btn( 'Cerrar', 'resolve', 'check' ) : null ) : null );
 	}
 
 	/* ================================================================ Incidentes */

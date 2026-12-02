@@ -18,7 +18,7 @@ final class Module {
 	/**
 	 * @param array<string,string>   $capabilities cap => etiqueta
 	 * @param array<string,array>    $services     id => [factory callable, contract ?string]
-	 * @param array<string,string>   $assets       script, style (URLs), version
+	 * @param array<string,string>   $assets       script, style, lib, lib_style (URLs), version
 	 */
 	public function __construct(
 		public readonly string $id,

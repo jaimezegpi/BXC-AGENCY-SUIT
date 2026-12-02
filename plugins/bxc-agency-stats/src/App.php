@@ -78,7 +78,8 @@ final class App {
 		wp_enqueue_style( 'bxc-stats-admin' );
 		wp_add_inline_style( 'bxc-stats-admin', self::css() );
 		wp_enqueue_script( 'bxc-core', BXC_STATS_URL . 'assets/app/bxc-core.js', array(), $v, true );
-		wp_enqueue_script( 'bxc-mod-stats', BXC_STATS_URL . 'assets/stats.js', array( 'bxc-core' ), $v, true );
+		wp_enqueue_script( 'bxc-mod-stats-lib', BXC_STATS_URL . 'assets/stats-ui.js', array( 'bxc-core' ), $v, true );
+		wp_enqueue_script( 'bxc-mod-stats', BXC_STATS_URL . 'assets/stats.js', array( 'bxc-core', 'bxc-mod-stats-lib' ), $v, true );
 	}
 
 	/** Estilos del panel aislados en #bxc-stats-root (cacheados por versión y fecha de los archivos). */

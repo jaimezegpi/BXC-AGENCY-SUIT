@@ -31,8 +31,6 @@ final class Rest {
 			'destination'      => mb_substr( trim( wp_strip_all_tags( (string) ( $p['destination'] ?? '' ) ) ), 0, 2000 ),
 			'utm'              => UrlEngine::sanitize_utm( $p['utm'] ?? array() ),
 			'custom_params'    => UrlEngine::sanitize_custom( $p['custom_params'] ?? array() ),
-			'inherit_campaign' => ! isset( $p['inherit_campaign'] ) || ! empty( $p['inherit_campaign'] ),
-			'campaign_id'      => absint( $p['campaign_id'] ?? 0 ),
 			'url_id'           => absint( $p['url_id'] ?? 0 ),
 			'payload'          => Payload::sanitize( $p['payload'] ?? array() ),
 		);
@@ -84,7 +82,7 @@ final class Rest {
 		return is_wp_error( $q ) ? $q : new \WP_REST_Response( $q );
 	}
 
-	/** Logotipo propio (cuando no se usa ASSETS): imagen ráster privada del módulo, máx. 2 MB. */
+	/** Logotipo propio: imagen ráster privada del módulo, máx. 2 MB. */
 	public function logo( \WP_REST_Request $r ): \WP_REST_Response|\WP_Error {
 		$f = $r->get_file_params()['file'] ?? null;
 		if ( ! $f || ! empty( $f['error'] ) || empty( $f['tmp_name'] ) ) {

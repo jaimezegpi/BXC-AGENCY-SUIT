@@ -61,13 +61,7 @@ final class ReportsSource {
 			$meta['note'] = 'El sitio medido no tiene cliente asignado en STATS: se muestran todos sus datos.';
 		}
 		$f = array();
-		if ( ! empty( $ctx['campaign_id'] ) ) {
-			$f['campaign_id'] = (int) $ctx['campaign_id'];
-		}
 		$q = Query::normalize( array( 'preset' => 'custom', 'from' => $ctx['from'], 'to' => $ctx['to'], 'compare' => empty( $ctx['compare'] ) ? 'none' : 'previous', 'filters' => $f ) );
-		if ( isset( $q['filters']['utm_campaign_in'] ) && '__none__' === $q['filters']['utm_campaign_in'] ) {
-			return array( null, \BXC\Reports\Sources::unavailable( 'La campaña no tiene utm_campaign definido: no se puede atribuir tráfico.' ) );
-		}
 		return array( $q, $meta );
 	}
 

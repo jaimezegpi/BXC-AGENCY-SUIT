@@ -27,7 +27,7 @@
 				statsWrap.appendChild( h( 'div', { class: 'bxc-card' }, h( 'div', { class: 'bxc-stat' }, h( 'span', { class: 'bxc-stat__label' }, i.label ), h( 'span', { class: 'bxc-stat__value' + ( i.available ? '' : ' is-na' ) + ( i.key === 'alerts_critical' && i.value ? ' bxc-text-critical' : '' ), style: i.key === 'alerts_critical' && i.value ? { color: 'var(--bxc-critical)' } : null }, value ) ) ) );
 			} );
 			if ( ! data.apps.length ) {
-				appsWrap.appendChild( h( 'div', { class: 'bxc-card', style: { gridColumn: '1 / -1' } }, h( 'div', { class: 'bxc-empty' }, icon( 'grid', 40 ), h( 'h3', null, 'Aún no hay aplicaciones activas' ), h( 'p', null, 'Instale y active los plugins BXC Agency (EMMS, QR, URL, TASKS…). Aparecerán aquí automáticamente.' ) ) ) );
+				appsWrap.appendChild( h( 'div', { class: 'bxc-card', style: { gridColumn: '1 / -1' } }, h( 'div', { class: 'bxc-empty' }, icon( 'grid', 40 ), h( 'h3', null, 'Aún no hay aplicaciones activas' ), h( 'p', null, 'Instale y active los plugins BXC Agency (EMMS, QR, URL, STATS…). Aparecerán aquí automáticamente.' ) ) ) );
 			}
 			data.apps.forEach( ( a ) => {
 				appsWrap.appendChild( h( 'a', { class: 'bxc-card bxc-card--interactive bxc-app-card', href: B.routeHref( a.route ), 'data-route': a.route },

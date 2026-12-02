@@ -3,23 +3,17 @@ namespace BXC\Reports;
 
 defined( 'ABSPATH' ) || exit;
 
-/** Imágenes de ASSETS como data-URI (PNG/JPEG/GIF), reducidas a 1600 px. Respeta permisos del usuario. */
+/** Imágenes subidas al informe (gestión multimedia del Core) como data-URI (PNG/JPEG/GIF), reducidas a 1600 px. */
 final class Images {
 	private const MIMES = array( 'image/png', 'image/jpeg', 'image/gif' );
 	private const MAX   = 3145728;
 
-	public static function from_asset( int $asset_id, int $user_id, int $max_px = 1600 ): string {
-		if ( ! $asset_id || ! bxc_core()->modules()->is_active( 'assets' ) || ! user_can( $user_id, 'bxc_assets_view' ) ) {
-			return '';
-		}
-		$a = \BXC\Assets\Module::type()->get( $asset_id );
-		if ( ! $a || 'archived' === $a['status'] || ! (int) $a['media_id'] ) {
-			return '';
-		}
-		return self::from_media( (int) $a['media_id'], $max_px );
-	}
-
+	/** Solo archivos de REPORTS (o de la antigua biblioteca ASSETS, en informes anteriores a 1.1.0). */
 	public static function from_media( int $media_id, int $max_px = 1600 ): string {
+		$m = $media_id ? bxc_core_service( 'media' )->get( $media_id ) : null;
+		if ( ! $m || ! in_array( $m['module'], array( Module::ID, 'assets' ), true ) ) {
+			return '';
+		}
 		$path = bxc_core_service( 'media' )->path( $media_id );
 		if ( ! $path || ! is_readable( $path ) ) {
 			return '';
@@ -55,15 +49,8 @@ final class Images {
 		return 'data:' . $mime . ';base64,' . base64_encode( $bytes ); // phpcs:ignore
 	}
 
-	/** Logotipo: el elegido en la marca o el activo «Logotipo» más reciente del cliente. */
-	public static function logo( array $branding, int $client_id, int $user_id ): string {
-		if ( ! empty( $branding['logo_asset_id'] ) ) {
-			return self::from_asset( (int) $branding['logo_asset_id'], $user_id, 600 );
-		}
-		if ( ! $client_id || ! bxc_core()->modules()->is_active( 'assets' ) || ! user_can( $user_id, 'bxc_assets_view' ) ) {
-			return '';
-		}
-		[ $items ] = \BXC\Assets\Module::type()->query( array( 'client_id' => $client_id, 'meta' => array( array( 'key' => '_bxc_asset_kind', 'value' => 'logo' ) ) ), 1, 0 );
-		return $items ? self::from_media( (int) $items[0]['media_id'], 600 ) : '';
+	/** Logotipo elegido en la marca del informe. */
+	public static function logo( array $branding ): string {
+		return empty( $branding['logo_media_id'] ) ? '' : self::from_media( (int) $branding['logo_media_id'], 600 );
 	}
 }

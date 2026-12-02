@@ -36,7 +36,6 @@ final class Module {
 						'destination'      => array( 'type' => 'string', 'max' => 2000, 'sanitize' => static fn( $v ) => mb_substr( trim( wp_strip_all_tags( (string) $v ) ), 0, 2000 ) ),
 						'utm'              => array( 'type' => 'json', 'sanitize' => array( UrlEngine::class, 'sanitize_utm' ) ),
 						'custom_params'    => array( 'type' => 'json', 'sanitize' => array( UrlEngine::class, 'sanitize_custom' ) ),
-						'inherit_campaign' => array( 'type' => 'bool', 'default' => true ),
 						'url_id'           => array( 'type' => 'int' ),
 						'payload'          => array( 'type' => 'json', 'sanitize' => array( Payload::class, 'sanitize' ) ),
 						'data'             => array( 'type' => 'text', 'max' => 3000 ),
@@ -128,20 +127,14 @@ final class Module {
 		return $rec;
 	}
 
-	/** Resuelve el logotipo (recurso de ASSETS o archivo propio) y devuelve el estilo con logo_media_id verificado. */
+	/**
+	 * Verifica el logotipo (archivo propio del módulo). Se aceptan también los archivos que venían de la
+	 * antigua biblioteca ASSETS (módulo «assets»), para no romper QR guardados antes de 1.1.0.
+	 */
 	public static function resolve_logo( array $style ): array|\WP_Error {
-		if ( $style['logo_asset_id'] ) {
-			if ( ! bxc_core()->modules()->is_active( 'assets' ) ) {
-				return new \WP_Error( 'bxc_qr_logo', 'BXC ASSETS no está activo: no se puede usar un recurso de la biblioteca como logotipo.', array( 'status' => 400, 'field' => 'style' ) );
-			}
-			$a = bxc_core_service( 'assets.service' )->get( $style['logo_asset_id'] );
-			if ( ! $a ) {
-				return new \WP_Error( 'bxc_qr_logo', 'El recurso del logotipo no existe.', array( 'status' => 400, 'field' => 'style' ) );
-			}
-			$style['logo_media_id'] = (int) $a['media_id'];
-		} elseif ( $style['logo_media_id'] ) {
+		if ( $style['logo_media_id'] ) {
 			$m = bxc_core_service( 'media' )->get( $style['logo_media_id'] );
-			if ( ! $m || self::ID !== $m['module'] ) {
+			if ( ! $m || ! in_array( $m['module'], array( self::ID, 'assets' ), true ) ) {
 				return new \WP_Error( 'bxc_qr_logo', 'El archivo del logotipo no es válido.', array( 'status' => 400, 'field' => 'style' ) );
 			}
 		}
@@ -158,7 +151,7 @@ final class Module {
 	public static function compute( array $d ): array|\WP_Error {
 		$type = (string) $d['content_type'];
 		if ( 'url' === $type ) {
-			$res = bxc_core_service( 'utm' )->compose( (string) $d['destination'], (array) $d['utm'], (array) $d['custom_params'], (int) $d['campaign_id'], (bool) $d['inherit_campaign'] );
+			$res = bxc_core_service( 'utm' )->compose( (string) $d['destination'], (array) $d['utm'], (array) $d['custom_params'] );
 			if ( is_wp_error( $res ) ) {
 				$res->add_data( array( 'status' => 400, 'field' => 'destination' ) );
 				return $res;
@@ -228,9 +221,6 @@ final class Module {
 		if ( $rec['url_id'] && ! $rel->find( self::ID, $id, 'url', (int) $rec['url_id'], 'uses' ) ) {
 			$rel->relate( self::ID, $id, 'url', (int) $rec['url_id'], 'uses' );
 		}
-		if ( bxc_core()->modules()->is_active( 'assets' ) ) {
-			bxc_core_service( 'assets.service' )->sync_usage( self::ID, $id, array( (int) $rec['style']['logo_asset_id'] ) );
-		}
 		if ( $prev && $prev['data'] !== $rec['data'] ) {
 			bxc_core_service( 'audit' )->log( self::ID, 'content_changed', 'Contenido del QR modificado.', 'bxc_qr', $id, array( 'from' => mb_substr( (string) $prev['data'], 0, 200 ) ) );
 		}
@@ -249,7 +239,7 @@ final class Module {
 	public static function on_url_updated( array $p ): void {
 		$url_id = (int) ( $p['id'] ?? 0 );
 		$fields = (array) ( $p['fields'] ?? array() );
-		if ( ! $url_id || ( $fields && ! array_intersect( $fields, array( 'final_url', 'original_url', 'utm', 'custom_params', 'campaign_id', 'inherit_campaign' ) ) ) ) {
+		if ( ! $url_id || ( $fields && ! array_intersect( $fields, array( 'final_url', 'original_url', 'utm', 'custom_params' ) ) ) ) {
 			return;
 		}
 		foreach ( self::linked_to_url( $url_id ) as $qid ) {
@@ -284,7 +274,7 @@ final class Module {
 			$q = self::type()->get( (int) $qid );
 			if ( $q && (int) $q['url_id'] === $url_id ) {
 				// Conserva el contenido codificado como URL directa: los códigos impresos siguen funcionando.
-				self::type()->update( (int) $qid, array( 'content_type' => 'url', 'destination' => $q['final_url'], 'utm' => array(), 'custom_params' => array(), 'inherit_campaign' => false ) );
+				self::type()->update( (int) $qid, array( 'content_type' => 'url', 'destination' => $q['final_url'], 'utm' => array(), 'custom_params' => array() ) );
 				bxc_core_service( 'audit' )->log( self::ID, 'url_unlinked', 'La URL marcada de origen fue eliminada; el QR conserva su destino como URL directa.', 'bxc_qr', (int) $qid );
 			}
 		}

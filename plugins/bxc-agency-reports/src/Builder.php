@@ -17,34 +17,24 @@ final class Builder {
 			'sections'    => Sections::sanitize( $rec['sections'] ?? array() ),
 			'branding'    => Sections::sanitize_branding( $rec['branding'] ?? array() ),
 			'client_id'   => (int) ( $rec['client_id'] ?? 0 ),
-			'campaign_id' => (int) ( $rec['campaign_id'] ?? 0 ),
 		);
 	}
 
 	/** Volumen estimado (para decidir generación en segundo plano). */
 	public static function weight( array $def ): int {
-		$p    = Period::resolve( $def['period'], $def['campaign_id'] );
+		$p    = Period::resolve( $def['period'] );
 		$data = count( array_filter( $def['sections'], static fn( $s ) => 'data' === $s['type'] && empty( $s['hidden'] ) ) );
 		$imgs = count( array_filter( $def['sections'], static fn( $s ) => 'image' === $s['type'] && empty( $s['hidden'] ) ) );
 		return $data * max( 1, (int) ceil( $p['days'] / 31 ) ) + 2 * $imgs;
 	}
 
-	/** @return array{0:array,1:array} instantánea e imágenes (data-URI por asset_id) */
+	/** @return array{0:array,1:array} instantánea e imágenes (data-URI por media_id) */
 	public static function snapshot( array $def, int $user_id, ?int $version = null, bool $preview = false ): array {
-		$campaign = null;
-		$client   = $def['client_id'];
-		if ( $def['campaign_id'] && bxc_core()->modules()->is_active( 'campaigns' ) ) {
-			$c = \BXC\Campaigns\Module::type()->get( $def['campaign_id'] );
-			if ( $c ) {
-				$campaign = array( 'id' => (int) $c['id'], 'name' => $c['name'] );
-				$client   = $client ?: (int) $c['client_id'];
-			}
-		}
+		$client = $def['client_id'];
 		$cl     = $client ? bxc_core_service( 'clients' )->get( $client ) : null;
-		$period = Period::resolve( $def['period'], $def['campaign_id'] );
+		$period = Period::resolve( $def['period'] );
 		$ctx    = array(
 			'client_id'   => $cl ? $client : 0,
-			'campaign_id' => $campaign ? $campaign['id'] : 0,
 			'from'        => $period['from'],
 			'to'          => $period['to'],
 			'prev_from'   => $period['prev_from'],
@@ -65,13 +55,13 @@ final class Builder {
 					$asof = $s['result']['as_of'];
 				}
 			}
-			if ( 'image' === $s['type'] && empty( $s['hidden'] ) && $s['asset_id'] && ! isset( $images[ $s['asset_id'] ] ) ) {
-				$images[ $s['asset_id'] ] = Images::from_asset( $s['asset_id'], $user_id );
+			if ( 'image' === $s['type'] && empty( $s['hidden'] ) && $s['media_id'] && ! isset( $images[ $s['media_id'] ] ) ) {
+				$images[ $s['media_id'] ] = Images::from_media( $s['media_id'] );
 			}
 			$secs[] = $s;
 		}
 		$branding         = $def['branding'];
-		$branding['logo'] = Images::logo( $branding, $cl ? $client : 0, $user_id );
+		$branding['logo'] = Images::logo( $branding );
 		if ( '' === $branding['agency_name'] ) {
 			$branding['agency_name'] = (string) get_bloginfo( 'name' );
 		}
@@ -90,7 +80,6 @@ final class Builder {
 			'design'       => Templates::design( $def['template'], $def['branding'] ),
 			'branding'     => $branding,
 			'client'       => $cl ? array( 'id' => $client, 'name' => $cl['trade_name'] ) : null,
-			'campaign'     => $campaign,
 			'period'       => $period,
 			'generated_at' => gmdate( 'c' ),
 			'generated_by' => $u ? $u->display_name : '',

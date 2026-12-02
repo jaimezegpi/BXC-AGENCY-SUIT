@@ -41,7 +41,6 @@ final class Module {
 						'original_url'  => array( 'type' => 'string', 'required' => true, 'label' => 'URL original', 'max' => 2000, 'sanitize' => static fn( $v ) => mb_substr( trim( wp_strip_all_tags( (string) $v ) ), 0, 2000 ) ),
 						'utm'           => array( 'type' => 'json', 'sanitize' => array( UrlEngine::class, 'sanitize_utm' ) ),
 						'custom_params' => array( 'type' => 'json', 'sanitize' => array( UrlEngine::class, 'sanitize_custom' ) ),
-						'inherit_campaign' => array( 'type' => 'bool', 'default' => true ),
 						'final_url'     => array( 'type' => 'string', 'max' => 4000 ),
 						'warnings'      => array( 'type' => 'json' ),
 						'check_state'   => array( 'type' => 'string', 'default' => 'unchecked' ),
@@ -109,9 +108,9 @@ final class Module {
 		return $f;
 	}
 
-	/** Compone la URL final con el URL & UTM Engine (herencia de campaña incluida). */
+	/** Compone la URL final con el URL & UTM Engine. */
 	public static function validate( array $d, ?array $current, array $input = array() ): array|\WP_Error {
-		$res = bxc_core_service( 'utm' )->compose( $d['original_url'], (array) $d['utm'], (array) $d['custom_params'], (int) $d['campaign_id'], (bool) $d['inherit_campaign'] );
+		$res = bxc_core_service( 'utm' )->compose( $d['original_url'], (array) $d['utm'], (array) $d['custom_params'] );
 		if ( is_wp_error( $res ) ) {
 			$res->add_data( array( 'status' => 400, 'field' => 'original_url' ) );
 			return $res;

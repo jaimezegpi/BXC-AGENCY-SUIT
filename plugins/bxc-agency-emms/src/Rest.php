@@ -33,8 +33,6 @@ final class Rest {
 			'general_url'      => mb_substr( trim( wp_strip_all_tags( (string) ( $p['general_url'] ?? '' ) ) ), 0, 2000 ),
 			'utm'              => UrlEngine::sanitize_utm( $p['utm'] ?? array() ),
 			'custom_params'    => UrlEngine::sanitize_custom( $p['custom_params'] ?? array() ),
-			'inherit_campaign' => ! isset( $p['inherit_campaign'] ) || ! empty( $p['inherit_campaign'] ),
-			'campaign_id'      => absint( $p['campaign_id'] ?? 0 ),
 			'design'           => Design::sanitize( $p['design'] ?? array() ),
 		);
 		$final = Module::build( $d );

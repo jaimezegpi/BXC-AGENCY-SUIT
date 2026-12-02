@@ -26,7 +26,7 @@ final class Period {
 	/**
 	 * Fechas efectivas. @return array{from:string,to:string,prev_from:string,prev_to:string,days:int,label:string,compare:bool}
 	 */
-	public static function resolve( array $p, int $campaign_id = 0, ?string $today = null ): array {
+	public static function resolve( array $p, ?string $today = null ): array {
 		$p     = self::sanitize( $p );
 		$today = $today ?: wp_date( 'Y-m-d' );
 		$d     = static fn( string $s, string $mod ) => gmdate( 'Y-m-d', strtotime( $s . ' ' . $mod ) );
@@ -51,11 +51,6 @@ final class Period {
 				break;
 			case 'this_year':
 				[ $from, $to ] = array( substr( $today, 0, 4 ) . '-01-01', $today );
-				break;
-			case 'campaign':
-				$camp = $campaign_id && bxc_core()->modules()->is_active( 'campaigns' ) ? \BXC\Campaigns\Module::type()->get( $campaign_id ) : null;
-				$from = $camp && $camp['start_date'] ? substr( $camp['start_date'], 0, 10 ) : $d( $today, '-29 days' );
-				$to   = $camp && $camp['end_date'] ? min( substr( $camp['end_date'], 0, 10 ), $today ) : $today;
 				break;
 			case 'custom':
 				[ $from, $to ] = array( $p['from'], $p['to'] );

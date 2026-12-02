@@ -23,7 +23,6 @@ final class RecordsController {
 		$list = Pagination::args() + array(
 			'status'           => array( 'type' => 'string', 'sanitize_callback' => 'sanitize_key' ),
 			'client_id'        => array( 'type' => 'integer', 'sanitize_callback' => 'absint' ),
-			'campaign_id'      => array( 'type' => 'integer', 'sanitize_callback' => 'absint' ),
 			'include_archived' => array( 'type' => 'boolean' ),
 		);
 		register_rest_route( $ns, $b, array(
@@ -43,10 +42,10 @@ final class RecordsController {
 		register_rest_route( $ns, $b . '/(?P<id>\d+)/history', array( 'methods' => 'GET', 'callback' => array( $this, 'history' ), 'permission_callback' => Access::rest( $this->caps['read'] ), 'args' => $id + Pagination::args() ) );
 	}
 
-	/** Añade datos de presentación comunes (nombre de cliente/campaña, URL pública). */
+	/** Añade datos de presentación comunes (nombre de cliente, URL pública). */
 	public function present( array $rec ): array {
 		static $names = array();
-		foreach ( array( 'client_id', 'campaign_id' ) as $k ) {
+		foreach ( array( 'client_id' ) as $k ) {
 			$id = (int) ( $rec[ $k ] ?? 0 );
 			if ( $id && ! isset( $names[ $id ] ) ) {
 				$names[ $id ] = get_the_title( $id );
@@ -77,7 +76,6 @@ final class RecordsController {
 				'search'           => $r->get_param( 'search' ),
 				'status'           => $r->get_param( 'status' ),
 				'client_id'        => $r->get_param( 'client_id' ),
-				'campaign_id'      => $r->get_param( 'campaign_id' ),
 				'include_archived' => (bool) $r->get_param( 'include_archived' ),
 				'orderby'          => $r->get_param( 'orderby' ),
 				'order'            => $r->get_param( 'order' ),

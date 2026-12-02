@@ -1,14 +1,14 @@
-# Resultado de pruebas — bxc-agency-qr-card 1.0.0
+# Resultado de pruebas — bxc-agency-qr-card 1.1.0
 
-- Fecha: 2026-11-29
-- Entorno: WordPress 6.8.3 · PHP 8.3.6 · MariaDB 10.11.14 · instalación limpia
-- Instalación: Core 1.0.0 desde ZIP → actualización a 1.1.0 desde ZIP → 7 módulos desde ZIP (`wp plugin install … --activate`)
+- Fecha: 2026-12-01
+- Entorno: WordPress 6.4.3 · PHP 8.3.6 · MariaDB 10.11.14 · entorno de pruebas aislado con dos sitios: A (Core 1.5.0 + todos los módulos) y B (STATS 2.2.0 sin Core, accesible por HTTP en 127.0.0.1:8082)
 - Ejecutado dos veces seguidas sobre la misma base (idempotencia): resultados idénticos.
+
+## Integración (sitio A)
 - Comando: `wp eval-file wp-content/plugins/bxc-agency-qr-card/tests/integration.php`
-- **Resultado: 55 correctas, 0 fallidas** (2.ª ejecución: 55 correctas, 0 fallidas)
+- **Resultado: 54 correctas, 0 fallidas** (2.ª ejecución: 54 correctas, 0 fallidas)
 
 ```
-
 1. vCard
   ✓ Estructura vCard 3.0
   ✓ Campos N y FN
@@ -41,8 +41,7 @@
   ✓ VCF incluye foto JPEG en base64
   ✓ VCF incluye información adicional
   ✓ Imagen de otro módulo rechazada
-  ✓ Fotografía desde ASSETS
-  ✓ ASSETS registra el uso por la tarjeta
+  ✓ Fotografía de la antigua biblioteca ASSETS sigue siendo válida
 
 4. Descargas
   ✓ QR SVG descargable
@@ -78,5 +77,5 @@
   ✓ Solo lectura: subir imagen → 403
   ✓ Eliminar (admin) → 200
 
-Resultado: 55 correctas, 0 fallidas
+Resultado: 54 correctas, 0 fallidas
 ```

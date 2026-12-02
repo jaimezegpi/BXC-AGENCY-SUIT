@@ -10,10 +10,8 @@ final class Summary {
 		return array(
 			'timeup.availability.availability' => array( static fn( $v ) => $v < 99.5, static fn( $v ) => 'Disponibilidad de ' . Format::value( $v, 'pct2' ) . ', bajo el objetivo de 99,5 %.' ),
 			'timeup.incidents.critical'        => array( static fn( $v ) => $v > 0, static fn( $v ) => Format::n( $v ) . ' incidente(s) crítico(s) en el período.' ),
-			'tasks.progress.overdue'           => array( static fn( $v ) => $v > 0, static fn( $v ) => Format::n( $v ) . ' tarea(s) vencida(s) sin terminar.' ),
 			'url.summary.errors'               => array( static fn( $v ) => $v > 0, static fn( $v ) => Format::n( $v ) . ' enlace(s) de campaña con error de verificación.' ),
-			'dataviewer.activity.critical'     => array( static fn( $v ) => $v > 0, static fn( $v ) => Format::n( $v ) . ' evento(s) crítico(s) de actividad en los sitios.' ),
-			'dataviewer.activity.failed'       => array( static fn( $v ) => $v >= 20, static fn( $v ) => Format::n( $v ) . ' intentos de acceso fallidos.' ),
+			'dataviewer.traffic.sessions'      => array( static fn( $v ) => null !== $v && 0 === (int) $v, static fn( $v ) => 'Sin sesiones registradas en los sitios del período.' ),
 		);
 	}
 
@@ -61,7 +59,7 @@ final class Summary {
 	}
 
 	public static function intro( array $snap ): string {
-		$scope = ! empty( $snap['campaign']['name'] ) ? 'de la campaña «' . $snap['campaign']['name'] . '»' : ( ! empty( $snap['client']['name'] ) ? 'del cliente ' . $snap['client']['name'] : 'de la agencia' );
+		$scope = ! empty( $snap['client']['name'] ) ? 'del cliente ' . $snap['client']['name'] : 'de la agencia';
 		return sprintf( 'Resultados %s en el período %s%s.', $scope, $snap['period']['label'], $snap['period']['compare'] ? ', comparados con el período anterior de igual duración' : '' );
 	}
 }

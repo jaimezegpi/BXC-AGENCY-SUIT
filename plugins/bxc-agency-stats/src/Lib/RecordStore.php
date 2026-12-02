@@ -7,7 +7,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Tipo de registro para el modo independiente: misma API pública y mismo almacenamiento que el RecordType del Core
- * (CPT propio, post meta _bxc_status / _bxc_client_id / _bxc_campaign_id / _bxc_data), sin relaciones con clientes
+ * (CPT propio, post meta _bxc_status / _bxc_client_id / _bxc_data), sin relaciones con clientes
  * ni campañas, enlaces públicos ni historial. Al activar el Core, sus registros se leen sin migración.
  */
 final class RecordStore {
@@ -140,9 +140,8 @@ final class RecordStore {
 			return new \WP_Error( 'bxc_status', 'Estado no válido.', array( 'status' => 400 ) );
 		}
 		$out['status'] = isset( $input['status'] ) ? (string) $input['status'] : ( $current['status'] ?? $this->default_status );
-		// Sin la suite no hay clientes ni campañas: se conservan los valores existentes (si los hay) sin validarlos.
-		$out['client_id']   = (int) ( $current['client_id'] ?? 0 );
-		$out['campaign_id'] = (int) ( $current['campaign_id'] ?? 0 );
+		// Sin la suite no hay clientes: se conserva el valor existente (si lo hay) sin validarlo.
+		$out['client_id'] = (int) ( $current['client_id'] ?? 0 );
 		foreach ( $this->fields as $name => $def ) {
 			if ( ! empty( $def['required'] ) && ( '' === $out[ $name ] || array() === $out[ $name ] || null === $out[ $name ] ) ) {
 				return new \WP_Error( 'bxc_required', sprintf( 'El campo "%s" es obligatorio.', $def['label'] ?? $name ), array( 'status' => 400, 'field' => $name ) );
@@ -177,10 +176,9 @@ final class RecordStore {
 		}
 		$id   = (int) $res;
 		$data = $d;
-		unset( $data[ $this->title_field ], $data['status'], $data['client_id'], $data['campaign_id'] );
+		unset( $data[ $this->title_field ], $data['status'], $data['client_id'] );
 		update_post_meta( $id, '_bxc_status', $d['status'] );
 		update_post_meta( $id, '_bxc_client_id', (int) $d['client_id'] );
-		update_post_meta( $id, '_bxc_campaign_id', (int) $d['campaign_id'] );
 		update_post_meta( $id, '_bxc_data', wp_slash( wp_json_encode( $data, JSON_UNESCAPED_UNICODE ) ) );
 		clean_post_cache( $id );
 		return $id;
@@ -254,7 +252,6 @@ final class RecordStore {
 		}
 		$rec['status']      = (string) ( get_post_meta( $p->ID, '_bxc_status', true ) ?: $this->default_status );
 		$rec['client_id']   = (int) get_post_meta( $p->ID, '_bxc_client_id', true );
-		$rec['campaign_id'] = (int) get_post_meta( $p->ID, '_bxc_campaign_id', true );
 		$rec['created_at']  = mysql_to_rfc3339( $p->post_date_gmt );
 		$rec['updated_at']  = mysql_to_rfc3339( $p->post_modified_gmt );
 		$rec['author']      = (int) $p->post_author;

@@ -71,7 +71,7 @@ final class Sections {
 					$o['content'] = mb_substr( self::kses( (string) ( $s['content'] ?? '' ) ), 0, 20000 );
 					break;
 				case 'image':
-					$o['asset_id'] = absint( $s['asset_id'] ?? 0 );
+					$o['media_id'] = absint( $s['media_id'] ?? 0 );
 					$o['caption']  = mb_substr( sanitize_text_field( (string) ( $s['caption'] ?? '' ) ), 0, 250 );
 					break;
 			}
@@ -90,7 +90,7 @@ final class Sections {
 		return array(
 			'primary'       => self::color( $in['primary'] ?? '' ),
 			'accent'        => self::color( $in['accent'] ?? '' ),
-			'logo_asset_id' => absint( $in['logo_asset_id'] ?? 0 ),
+			'logo_media_id' => absint( $in['logo_media_id'] ?? 0 ),
 			'agency_name'   => mb_substr( sanitize_text_field( (string) ( $in['agency_name'] ?? '' ) ), 0, 120 ),
 			'footer'        => mb_substr( sanitize_text_field( (string) ( $in['footer'] ?? '' ) ), 0, 200 ),
 			'show_cover'    => ! array_key_exists( 'show_cover', $in ) || ! empty( $in['show_cover'] ),

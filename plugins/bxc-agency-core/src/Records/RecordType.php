@@ -124,7 +124,6 @@ final class RecordType {
 		}
 		$out['status']      = isset( $input['status'] ) && isset( $this->statuses[ $input['status'] ] ) ? (string) $input['status'] : ( $current['status'] ?? $this->default_status );
 		$out['client_id']   = array_key_exists( 'client_id', $input ) ? absint( $input['client_id'] ) : (int) ( $current['client_id'] ?? 0 );
-		$out['campaign_id'] = array_key_exists( 'campaign_id', $input ) ? absint( $input['campaign_id'] ) : (int) ( $current['campaign_id'] ?? 0 );
 		if ( isset( $input['status'] ) && ! isset( $this->statuses[ $input['status'] ] ) ) {
 			return new \WP_Error( 'bxc_status', 'Estado no válido.', array( 'status' => 400 ) );
 		}
@@ -135,9 +134,6 @@ final class RecordType {
 		}
 		if ( $out['client_id'] && ! bxc_core_service( 'clients' )->exists( $out['client_id'] ) ) {
 			return new \WP_Error( 'bxc_client', 'El cliente indicado no existe.', array( 'status' => 400 ) );
-		}
-		if ( $out['campaign_id'] && 'campaign' !== $this->event_prefix && 'bxc_campaign' !== get_post_type( $out['campaign_id'] ) ) {
-			return new \WP_Error( 'bxc_campaign', 'La campaña indicada no existe.', array( 'status' => 400 ) );
 		}
 		if ( isset( $this->hooks['validate'] ) ) {
 			$out = call_user_func( $this->hooks['validate'], $out, $current, $input );
@@ -171,16 +167,15 @@ final class RecordType {
 		unset( $data[ $this->title_field ], $data['status'], $data['client_id'], $data['campaign_id'] );
 		update_post_meta( $id, '_bxc_status', $d['status'] );
 		update_post_meta( $id, '_bxc_client_id', (int) $d['client_id'] );
-		update_post_meta( $id, '_bxc_campaign_id', (int) $d['campaign_id'] );
 		update_post_meta( $id, '_bxc_data', wp_slash( wp_json_encode( $data, JSON_UNESCAPED_UNICODE ) ) );
 		clean_post_cache( $id );
 		return $id;
 	}
 
-	/** Sincroniza las relaciones con cliente y campaña (una por tipo). */
+	/** Sincroniza la relación con el cliente. */
 	private function sync_links( int $id, array $d, ?array $old ): void {
 		$rel = bxc_core_service( 'relations' );
-		$map = array( 'client_id' => array( 'clients', 'client' ), 'campaign_id' => array( 'campaigns', 'campaign' ) );
+		$map = array( 'client_id' => array( 'clients', 'client' ) );
 		foreach ( $map as $field => [ $target, $type ] ) {
 			$prev = (int) ( $old[ $field ] ?? 0 );
 			$new  = (int) $d[ $field ];
@@ -193,7 +188,7 @@ final class RecordType {
 					$rel->unrelate( $rid );
 				}
 			}
-			if ( $new && ( 'clients' === $target || bxc_core()->modules()->is_active( 'campaigns' ) ) && $target !== $this->module ) {
+			if ( $new && $target !== $this->module ) {
 				$rel->relate( $this->module, $id, $target, $new, $type );
 			}
 		}
@@ -277,13 +272,12 @@ final class RecordType {
 			}
 			$rec[ $name ] = $data[ $name ] ?? ( $def['default'] ?? ( in_array( $def['type'] ?? 'string', array( 'tags', 'ids', 'json' ), true ) ? array() : '' ) );
 		}
-		$rec['status']      = (string) ( get_post_meta( $p->ID, '_bxc_status', true ) ?: $this->default_status );
-		$rec['client_id']   = (int) get_post_meta( $p->ID, '_bxc_client_id', true );
-		$rec['campaign_id'] = (int) get_post_meta( $p->ID, '_bxc_campaign_id', true );
-		$rec['created_at']  = mysql_to_rfc3339( $p->post_date_gmt );
-		$rec['updated_at']  = mysql_to_rfc3339( $p->post_modified_gmt );
-		$rec['author']      = (int) $p->post_author;
-		$rec['public']      = (bool) get_post_meta( $p->ID, '_bxc_pub_hash', true );
+		$rec['status']     = (string) ( get_post_meta( $p->ID, '_bxc_status', true ) ?: $this->default_status );
+		$rec['client_id']  = (int) get_post_meta( $p->ID, '_bxc_client_id', true );
+		$rec['created_at'] = mysql_to_rfc3339( $p->post_date_gmt );
+		$rec['updated_at'] = mysql_to_rfc3339( $p->post_modified_gmt );
+		$rec['author']     = (int) $p->post_author;
+		$rec['public']     = (bool) get_post_meta( $p->ID, '_bxc_pub_hash', true );
 		if ( isset( $this->hooks['format'] ) ) {
 			$rec = call_user_func( $this->hooks['format'], $rec );
 		}
@@ -332,7 +326,7 @@ final class RecordType {
 	}
 
 	/**
-	 * @param array<string,mixed> $f search, status, client_id, campaign_id, include_archived, orderby, order, ids, meta[]
+	 * @param array<string,mixed> $f search, status, client_id, include_archived, orderby, order, ids, meta[]
 	 * @return array{0:array<int,array<string,mixed>>,1:int}
 	 */
 	public function query( array $f, int $limit, int $offset ): array {
@@ -359,7 +353,7 @@ final class RecordType {
 		} elseif ( empty( $f['include_archived'] ) && isset( $this->statuses[ $this->archived_status ] ) ) {
 			$mq[] = array( 'key' => '_bxc_status', 'value' => $this->archived_status, 'compare' => '!=' );
 		}
-		foreach ( array( 'client_id', 'campaign_id' ) as $k ) {
+		foreach ( array( 'client_id' ) as $k ) {
 			if ( ! empty( $f[ $k ] ) ) {
 				$mq[] = array( 'key' => '_bxc_' . $k, 'value' => (int) $f[ $k ], 'type' => 'NUMERIC' );
 			}

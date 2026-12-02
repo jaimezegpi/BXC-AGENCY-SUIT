@@ -1,8 +1,8 @@
-# BXC Agency STATS 2.1.2
+# BXC Agency STATS 2.2.0
 
 Métricas completas del sitio donde se instala, sin depender de terceros: tráfico, adquisición, campañas UTM, comportamiento, audiencia, **eventos configurables por el usuario**, conversiones, embudos, leads atribuidos, informes descargables y **envíos programados por correo**.
 
-**Funciona solo o dentro de BXC Agency Suite.** Sin BXC Agency Core es un plugin independiente con su propio panel; con el Core (1.3.0+) se integra como módulo de la suite (permisos, notificaciones, auditoría, clientes, dashboard, REPORTS y CAMPAIGNS). Se puede pasar de un modo a otro en cualquier momento sin perder datos.
+**Funciona solo o dentro de BXC Agency Suite.** Sin BXC Agency Core es un plugin independiente con su propio panel; con el Core (1.5.0+) se integra como módulo de la suite (permisos, notificaciones, auditoría, clientes, dashboard, REPORTS y CAMPAIGNS). Se puede pasar de un modo a otro en cualquier momento sin perder datos.
 
 Sucesor de **BXC-Stats 1.x** (`github.com/jaimezegpi/bxc_stats`), reescrito por completo (ver «Migración desde 1.x»).
 
@@ -18,12 +18,13 @@ Requiere WordPress 6.4+ y **PHP 7.4.33+** (probado también en 8.2). La integrac
 | Avisos | Registro de *Actividad* y correo a los administradores en caídas de tráfico y envíos fallidos | Notificaciones de la suite (y su correo según preferencias) |
 | Auditoría | *Estadísticas → Actividad* (últimas 300 entradas) | Auditoría del Core |
 | Hooks `bxc_event_*` | Sí (mismos nombres y datos) | Sí (bus de eventos del Core) |
-| Clientes, campañas, PDF, fuentes de REPORTS, dashboard de la suite | No | Sí |
+| Clientes, PDF, fuentes de REPORTS, dashboard de la suite | No | Sí |
+| Conexión con DATA-VIEWER (otra instalación de la suite ve este STATS) | Sí | Sí |
 
 Ambos modos usan las mismas tablas, CPT, metadatos y el mismo cifrado (clave derivada de las salts de `wp-config.php`, o `BXC_SECRET_KEY`): al activar o retirar el Core, STATS detecta el cambio en la siguiente carga, mueve sus tareas al nuevo sistema y conserva eventos, embudos, envíos, leads y estadísticas. Si hay un Core anterior a 1.3.0, STATS funciona en modo independiente y lo avisa en el escritorio.
 
 ## Instalación y actualización
-1. Plugins → Añadir nuevo → Subir plugin → `bxc-agency-stats-2.1.2.zip` → Activar. No requiere ningún otro plugin.
+1. Plugins → Añadir nuevo → Subir plugin → `bxc-agency-stats-2.2.0.zip` → Activar. No requiere ningún otro plugin.
 2. La activación crea las tablas `{prefijo}bxc_stats_hits|sessions|daily|leads|deliveries` (migración versionada `bxc_stats_db_version`), la sal propia del sitio y concede los permisos a los administradores.
 3. Abra *Estadísticas* en el menú del escritorio (sin el Core) o en la suite (con el Core).
 4. **Si BXC-Stats 1.x está activo, desactívelo** (aparece un aviso). Sus datos se importan desde *Estadísticas → Ajustes*.
@@ -69,25 +70,24 @@ Contact Form 7, WPForms, Gravity Forms, Elementor Pro, Ninja Forms, Fluent Forms
 - **Resumen**: 10 indicadores con variación (sesiones, visitantes, páginas vistas, páginas/sesión, interacción media, rebote, eventos, conversiones, tasa de conversión, valor) + leads, gráfico con comparación, canales, páginas, campañas, fuente/medio, eventos, dispositivos y activos en tiempo real.
 - **Adquisición**, **Comportamiento** (páginas, entradas, salidas, mapa de calor día×hora, horas, días, nuevos/recurrentes), **Audiencia**, **Eventos** (con etiquetas), **Embudos** (hasta 8 pasos página/evento dentro de la sesión, con abandono), **Tiempo real**, **Registros** (cada página vista y evento con su atribución: sucesor del filtro/export de 1.x) y **Leads**.
 - Períodos: hoy, ayer, 7/28/30/90/365 días, semana, mes, trimestre y año actuales o anteriores, personalizado; comparación con el período anterior o el mismo del año anterior.
-- **Segmentación** por canal, fuente, medio, campaña, término, contenido, referencia, dispositivo, navegador, sistema, país, idioma, entrada, página vista (con prefijo `*`), evento, con conversión, nuevos/recurrentes o **campaña de la suite** (por su `utm_campaign`). Clic en una fila = segmentar.
+- **Segmentación** por canal, fuente, medio, campaña, término, contenido, referencia, dispositivo, navegador, sistema, país, idioma, entrada, página vista (con prefijo `*`), evento, con conversión o nuevos/recurrentes. Clic en una fila = segmentar.
 - **Informe a medida**: 19 secciones a elegir, vista previa y descarga en CSV, Excel (XLSX nativo, una hoja por sección) o PDF (motor de REPORTS; solo con la suite).
 
 ## Envíos programados por correo
-*Estadísticas → Envíos*: diario, semanal (día), mensual o trimestral (día del mes) a una hora de la zona del sitio; período automático según frecuencia (ayer, semana/mes/trimestre anterior) o cualquier preajuste; comparación; secciones; segmento; cliente y campaña; destinatarios (máx. 20, configurable; **cada uno recibe su propio correo**); asunto con variables `{marca} {nombre} {sitio} {periodo} {desde} {hasta}`; introducción; adjuntos CSV/XLSX/PDF y, opcionalmente, **un informe de REPORTS** generado en el momento. Correo HTML compatible (tablas y estilos en línea, gráfico de barras en HTML).
-Vista previa, envío de prueba, «enviar ahora», historial de entregas, omitir si no hubo visitas y aviso si falla (con la suite, además reintentos del Scheduler). El despachador corre cada 5 minutos y fija la siguiente ejecución antes de enviar (nunca envía dos veces). Cliente, campaña e informe de REPORTS solo aparecen con la suite.
+*Estadísticas → Envíos*: diario, semanal (día), mensual o trimestral (día del mes) a una hora de la zona del sitio; período automático según frecuencia (ayer, semana/mes/trimestre anterior) o cualquier preajuste; comparación; secciones; segmento; cliente; destinatarios (máx. 20, configurable; **cada uno recibe su propio correo**); asunto con variables `{marca} {nombre} {sitio} {periodo} {desde} {hasta}`; introducción; adjuntos CSV/XLSX/PDF y, opcionalmente, **un informe de REPORTS** generado en el momento. Correo HTML compatible (tablas y estilos en línea, gráfico de barras en HTML).
+Vista previa, envío de prueba, «enviar ahora», historial de entregas, omitir si no hubo visitas y aviso si falla (con la suite, además reintentos del Scheduler). El despachador corre cada 5 minutos y fija la siguiente ejecución antes de enviar (nunca envía dos veces). Cliente e informe de REPORTS solo aparecen con la suite.
 
 ## Integración con la suite (modo Core)
 | Pieza | Uso |
 |---|---|
 | Registro de módulo | `stats`, ruta `/bxc-agency/stats`, grupo Marketing, 5 permisos, resumen e indicadores del dashboard (`stats_sessions_7d`, `stats_conversions_7d`) |
-| RecordType | Eventos (`bxc_stats_event`), embudos (`bxc_stats_funnel`), envíos (`bxc_stats_schedule`): CRUD REST, historial, duplicado, cliente y campaña |
+| RecordType | Eventos (`bxc_stats_event`), embudos (`bxc_stats_funnel`), envíos (`bxc_stats_schedule`): CRUD REST, historial, duplicado, cliente |
 | Scheduler | `stats.rollup` (1 h), `stats.dispatch` (5 min), `stats.send`, `stats.cleanup` (diario), `stats.anomaly` (diario), `stats.migrate` |
 | Notificaciones | Leads, fallos de envío, picos/caídas de tráfico (umbral configurable) |
 | Auditoría | Ajustes, exportaciones, consultas/exportación/cambios de leads, envíos, importación |
 | Bus de eventos | Emite `stats.conversion`, `stats.lead.created`, `stats.lead.updated`, `stats.report.sent`, `stats.report.failed`, `stats.anomaly`; escucha `client.deleted` |
 | Servicio | `bxc_core_service( 'stats.query' )`: `overview`, `timeseries`, `breakdown`, `report`, `track`, `post_sessions` |
-| REPORTS | Fuentes `stats.traffic`, `stats.acquisition`, `stats.campaigns`, `stats.events`, `stats.audience` (respetan cliente del sitio y campaña); motor PDF para STATS |
-| CAMPAIGNS | Filtro `campaign_id` (por `utm_defaults.utm_campaign` y código; filtro `bxc_stats_campaign_utms`) y botón «Ver estadísticas» en la ficha de campaña |
+| REPORTS | Fuentes `stats.traffic`, `stats.acquisition`, `stats.campaigns`, `stats.events`, `stats.audience` (respetan el cliente del sitio); motor PDF para STATS |
 | Clientes | Ajuste «cliente dueño del sitio» para informes por cliente |
 | Escritorio WP | Widget de 7 días, columna «Visitas (30 d)» en entradas y páginas (como 1.x); en ambos modos |
 
@@ -115,9 +115,19 @@ Vista previa, envío de prueba, «enviar ahora», historial de entregas, omitir 
 
 Sin el Core, STATS registra además las rutas mínimas que usa su panel (`/notifications`, `/me/preferences`, `/clients/lookup`, `/team`) en el mismo namespace.
 
-Parámetros de consulta comunes: `preset`, `from`, `to` (`custom`), `compare` (previous\|year\|none) y filtros (`channel`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, `referrer`, `device`, `browser`, `os`, `country`, `lang`, `entry`, `path`, `event`, `converted`, `campaign_id`, `new_returning`).
+Parámetros de consulta comunes: `preset`, `from`, `to` (`custom`), `compare` (previous\|year\|none) y filtros (`channel`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, `referrer`, `device`, `browser`, `os`, `country`, `lang`, `entry`, `path`, `event`, `converted`, `new_returning`).
 
 Pública: `POST /wp-json/bxc-stats/v1/collect`.
+
+## Conexión con DATA-VIEWER (2.2.0)
+*Ajustes → Conexión con DATA-VIEWER*: **Generar clave** crea el UID del sitio (`st-…`) y una clave `bxcst_<kid>_<secreto>` que se muestra una sola vez (el secreto se guarda cifrado). En DATA-VIEWER se pegan URL, UID y clave. Opciones: activar/desactivar, compartir leads (desactivado por defecto), IP permitidas, rotar (invalida la anterior) y revocar; se muestra el último acceso.
+
+| Ruta | Detalle |
+|---|---|
+| GET `/wp-json/bxc-stats/v1/remote?op=…` (o `/?rest_route=`) | Firmada: cabeceras `X-BXC-Site`, `X-BXC-Key`, `X-BXC-Timestamp`, `X-BXC-Nonce`, `X-BXC-Signature` = HMAC-SHA256(`MÉTODO\nRUTA\nQUERY_CANÓNICA\nTS\nNONCE\nSHA256(CUERPO)`). Respuesta `{payload, timestamp, signature}` |
+| GET/PUT `/bxc/v1/stats/remote` · POST/DELETE `/stats/remote/key` | Ajustes (capacidad edit) |
+
+Operaciones: `ping` y las de lectura de la API (`meta, overview, timeseries, breakdown, heatmap, realtime, explore, report, report/html, export, events/items, funnels/items[/{id}/result], schedules/items[/{id}/deliveries|preview]`, y `leads*` si se comparten). Se ejecutan con los permisos del usuario que generó la clave. Errores: 401 credenciales/firma/reloj/nonce repetido, 403 HTTPS o IP, 404 desactivada, 429 límite o bloqueo (10 fallos → 15 min).
 
 ## Migración desde 1.x
 *Ajustes → Importar datos de BXC-Stats 1.x*: lee `{prefijo}bxc_stats_data` por lotes de 2000 en segundo plano (reanudable): visitas → sesiones y páginas vistas con su UTM/referente/canal; formularios → conversiones `lead` y, solo si se marca, leads cifrados (nombre, correo, teléfono). Luego reconsolida el histórico. La tabla original no se modifica.

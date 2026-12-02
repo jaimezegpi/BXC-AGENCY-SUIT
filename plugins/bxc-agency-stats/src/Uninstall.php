@@ -1,7 +1,7 @@
 <?php
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 global $wpdb;
-foreach ( array( 'hits', 'sessions', 'daily', 'leads', 'deliveries' ) as $t ) {
+foreach ( array( 'hits', 'sessions', 'daily', 'leads', 'deliveries', 'nonces' ) as $t ) {
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bxc_stats_$t" ); // phpcs:ignore
 }
 foreach ( array( 'bxc_stats_event', 'bxc_stats_funnel', 'bxc_stats_schedule' ) as $pt ) {

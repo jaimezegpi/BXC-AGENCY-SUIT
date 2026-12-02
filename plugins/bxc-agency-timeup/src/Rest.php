@@ -22,7 +22,7 @@ final class Rest {
 		register_rest_route( $ns, '/timeup/items/(?P<id>\d+)/baseline', array( 'methods' => 'DELETE', 'callback' => array( $this, 'reset_baseline' ), 'permission_callback' => $edit, 'args' => $id ) );
 		register_rest_route( $ns, '/timeup/checks/(?P<id>\d+)', array( 'methods' => 'GET', 'callback' => array( $this, 'check' ), 'permission_callback' => $view, 'args' => $id ) );
 		register_rest_route( $ns, '/timeup/incidents', array( 'methods' => 'GET', 'callback' => array( $this, 'incidents' ), 'permission_callback' => $view ) );
-		register_rest_route( $ns, '/timeup/incidents/(?P<id>\d+)/(?P<action>resolve|ack|task)', array( 'methods' => 'POST', 'callback' => array( $this, 'incident_action' ), 'permission_callback' => $edit, 'args' => $id ) );
+		register_rest_route( $ns, '/timeup/incidents/(?P<id>\d+)/(?P<action>resolve|ack)', array( 'methods' => 'POST', 'callback' => array( $this, 'incident_action' ), 'permission_callback' => $edit, 'args' => $id ) );
 	}
 
 	private static function monitor( int $id ): ?array {
@@ -63,7 +63,6 @@ final class Rest {
 				'severities'  => Checks::SEVERITIES,
 				'states'      => Module::STATES,
 				'defaults'    => array( 'checks' => Checks::defaults(), 'config' => Checks::config_defaults(), 'alerts' => Checks::alerts_defaults() ),
-				'tasks'       => bxc_core()->modules()->is_active( 'tasks' ),
 			)
 		);
 	}
@@ -159,12 +158,6 @@ final class Rest {
 			return new \WP_Error( 'bxc_not_found', 'Incidente no encontrado.', array( 'status' => 404 ) );
 		}
 		switch ( $r['action'] ) {
-			case 'task':
-				$res = bxc_core_service( 'timeup.service' )->create_task( $i['id'] );
-				if ( is_wp_error( $res ) ) {
-					return $res;
-				}
-				return new \WP_REST_Response( $res );
 			case 'ack':
 				if ( 'open' !== $i['status'] ) {
 					return new \WP_Error( 'bxc_invalid', 'El incidente ya está resuelto.', array( 'status' => 409 ) );

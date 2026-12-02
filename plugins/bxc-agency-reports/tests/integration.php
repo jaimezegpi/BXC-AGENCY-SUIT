@@ -31,7 +31,7 @@ $run    = 'T' . wp_rand( 10000, 99999 );
 $sub_id = username_exists( 'bxc_sub' ) ?: wp_create_user( 'bxc_sub', wp_generate_password(), 'sub@example.com' );
 $dev_id = username_exists( 'bxc_dev' ) ?: wp_create_user( 'bxc_dev', wp_generate_password(), 'dev@example.com' );
 ( new WP_User( $dev_id ) )->set_role( 'developer' );
-// Pruebas de BXC REPORTS. Siembra sus propios datos (cliente, campaña, piezas, tareas, monitor y sitio) y los borra al final.
+// Pruebas de BXC REPORTS. Siembra sus propios datos (cliente, piezas, monitor y sitios simulados de DATA-VIEWER) y los borra al final.
 use BXC\Reports\Builder;
 use BXC\Reports\Installer;
 use BXC\Reports\Module;
@@ -44,7 +44,7 @@ use BXC\Reports\Versions;
 $on    = static fn( string $m ) => bxc_core()->modules()->is_active( $m );
 $T     = Module::type();
 $S     = bxc_core_service( 'reports.service' );
-$clean = array( 'reports' => array(), 'posts' => array(), 'tasks' => array(), 'clients' => array() );
+$clean = array( 'reports' => array(), 'posts' => array(), 'clients' => array() );
 $today = wp_date( 'Y-m-d' );
 $day   = static fn( int $n ) => gmdate( 'Y-m-d', strtotime( $today . ' 12:00:00 UTC' ) - $n * DAY_IN_SECONDS );
 $mkpng = static function ( int $w, int $h ): string {
@@ -81,9 +81,6 @@ register_shutdown_function(
 				$T->delete( $id, array( 'force' => true ) );
 			}
 		}
-		foreach ( $clean['tasks'] as $id ) {
-			bxc_core_service( 'tasks.service' )->delete( $id );
-		}
 		foreach ( $clean['posts'] as $id ) {
 			wp_delete_post( $id, true );
 		}
@@ -101,41 +98,32 @@ t( 'Tabla de versiones creada', Installer::t() === $wpdb->get_var( $wpdb->prepar
 t( 'Versión de esquema registrada', Installer::DB_VERSION === (int) get_option( 'bxc_reports_db_version' ) );
 t( 'Versión del módulo registrada', BXC_REPORTS_VERSION === get_option( 'bxc_reports_version' ) );
 t( 'Administrador con los 4 permisos', current_user_can( 'bxc_reports_view' ) && current_user_can( 'bxc_reports_edit' ) && current_user_can( 'bxc_reports_delete' ) && current_user_can( 'bxc_reports_publish' ) );
-t( 'Requiere Core ≥ 1.3.0', version_compare( BXC_CORE_VERSION, BXC_REPORTS_REQUIRES_CORE, '>=' ) && '1.3.0' === BXC_REPORTS_REQUIRES_CORE );
+t( 'Requiere Core ≥ 1.5.0', version_compare( BXC_CORE_VERSION, BXC_REPORTS_REQUIRES_CORE, '>=' ) && '1.5.0' === BXC_REPORTS_REQUIRES_CORE );
 t( 'Motor PDF disponible (dompdf incluido)', \BXC\Reports\Pdf::available() );
 t( 'Dompdf con espacio de nombres propio (sin conflicto con otros plugins)', ! class_exists( 'Dompdf\\Dompdf', false ) );
 Sources::reset();
 $cat  = Sources::catalog();
 $keys = array_column( $cat, 'key' );
-t( 'Catálogo con 12 fuentes de los 7 módulos', 12 === count( $cat ) && 7 === count( array_unique( array_column( $cat, 'module' ) ) ), implode( ',', $keys ) );
+$nsrc = 8 + ( $on( 'stats' ) ? 5 : 0 );
+t( 'Catálogo: ' . $nsrc . ' fuentes (EMMS, QR, URL, TIMEUP, DATA-VIEWER' . ( $on( 'stats' ) ? ', STATS' : '' ) . ')', $nsrc === count( $cat ) && ( $on( 'stats' ) ? 6 : 5 ) === count( array_unique( array_column( $cat, 'module' ) ) ), implode( ',', $keys ) );
+t( 'Sin fuentes de módulos retirados (campañas, tareas, actividad de DATA-LINK)', ! array_filter( $keys, static fn( $k ) => (bool) preg_match( '/^(campaigns|tasks)\.|^dataviewer\.activity$/', $k ) ) );
 t( 'Fuentes sin funciones expuestas al catálogo', ! array_filter( $cat, static fn( $c ) => isset( $c['fetch'] ) ) );
 $r = rest( 'GET', '/reports/meta' );
-t( 'Metadatos REST: tipos, diseños, períodos y fuentes', 200 === $r->get_status() && 11 === count( $r->get_data()['types'] ) && 5 === count( $r->get_data()['designs'] ) && 9 === count( $r->get_data()['presets'] ) && 12 === count( $r->get_data()['sources'] ) );
+t( 'Metadatos REST: tipos, diseños, períodos y fuentes', 200 === $r->get_status() && 10 === count( $r->get_data()['types'] ) && 5 === count( $r->get_data()['designs'] ) && 8 === count( $r->get_data()['presets'] ) && $nsrc === count( $r->get_data()['sources'] ) );
 
 section( '2. Datos de prueba' );
 $cid = bxc_core_service( 'clients' )->create( array( 'trade_name' => "Cliente Informe $run" ) );
 $cid = is_array( $cid ) ? (int) $cid['id'] : (int) $cid;
 $clean['clients'][] = $cid;
 t( 'Cliente creado', $cid > 0 );
-$camp = rest( 'POST', '/campaigns/items', array(), array( 'name' => "Campaña Informe $run", 'client_id' => $cid, 'start_date' => $day( 20 ), 'end_date' => $day( 1 ), 'budget' => 1500000, 'currency' => 'CLP', 'utm_defaults' => array( 'utm_source' => 'newsletter', 'utm_medium' => 'email', 'utm_campaign' => 'inf' . strtolower( $run ) ) ) )->get_data();
-$camp_id = (int) $camp['id'];
-$clean['posts'][] = $camp_id;
-t( 'Campaña con fechas, presupuesto y UTM', $camp_id > 0 );
-$u  = rest( 'POST', '/url/items', array(), array( 'name' => "URL <b>negrita</b> $run", 'original_url' => 'https://example.com/landing', 'campaign_id' => $camp_id ) )->get_data();
-$q  = rest( 'POST', '/qr/items', array(), array( 'name' => "QR $run", 'content_type' => 'url', 'destination' => 'https://example.com/qr', 'campaign_id' => $camp_id ) )->get_data();
-$e  = rest( 'POST', '/emms/items', array(), array( 'name' => "Mail $run", 'subject' => 'Ofertas', 'general_url' => 'https://example.com/m', 'campaign_id' => $camp_id, 'send_date' => $day( 5 ) ) )->get_data();
+$u  = rest( 'POST', '/url/items', array(), array( 'name' => "URL <b>negrita</b> $run", 'original_url' => 'https://example.com/landing', 'client_id' => $cid, 'utm' => array( 'utm_source' => 'Google', 'utm_medium' => 'cpc', 'utm_campaign' => 'Verano' ) ) )->get_data();
+$q  = rest( 'POST', '/qr/items', array(), array( 'name' => "QR $run", 'content_type' => 'url', 'destination' => 'https://example.com/qr', 'client_id' => $cid ) )->get_data();
+$e  = rest( 'POST', '/emms/items', array(), array( 'name' => "Mail $run", 'subject' => 'Ofertas', 'general_url' => 'https://example.com/m', 'client_id' => $cid, 'send_date' => $day( 5 ) ) )->get_data();
 $clean['posts'] = array_merge( $clean['posts'], array( (int) $u['id'], (int) $q['id'], (int) $e['id'] ) );
 \BXC\Emms\Module::type()->update( (int) $e['id'], array( 'status' => 'sent' ) );
-t( 'URL, QR y emailing en la campaña', $u['id'] && $q['id'] && $e['id'] );
-$ts = bxc_core_service( 'tasks.service' );
-$t1 = $ts->create( array( 'title' => "Hecha $run", 'campaign_id' => $camp_id, 'client_id' => $cid, 'due_date' => $day( 3 ) ) );
-$t2 = $ts->create( array( 'title' => "Vencida $run", 'campaign_id' => $camp_id, 'client_id' => $cid, 'due_date' => $day( 2 ) ) );
-$ts->move( $t1, 'done' );
-$wpdb->update( $wpdb->prefix . 'bxc_tasks', array( 'completed_at' => $day( 4 ) . ' 10:00:00' ), array( 'id' => $t1 ) );
-$clean['tasks'] = array( $t1, $t2 );
-t( 'Tareas: una terminada a tiempo y una vencida', $t1 > 0 && $t2 > 0 );
+t( 'URL, QR y emailing del cliente', $u['id'] && $q['id'] && $e['id'] );
 // Monitor con 30 días de agregados: 96 inspecciones/día, 1 caída/día los primeros 10 días.
-$mon = \BXC\Timeup\Module::type()->create( array( 'name' => "Monitor $run", 'url' => 'https://example.com', 'client_id' => $cid, 'campaign_id' => $camp_id, 'frequency' => '15m' ) );
+$mon = \BXC\Timeup\Module::type()->create( array( 'name' => "Monitor $run", 'url' => 'https://example.com', 'client_id' => $cid, 'frequency' => '15m' ) );
 $clean['posts'][] = $mon;
 for ( $i = 0; $i < 30; $i++ ) {
 	$down = $i < 10 ? 1 : 0;
@@ -144,53 +132,75 @@ for ( $i = 0; $i < 30; $i++ ) {
 $wpdb->insert( $wpdb->prefix . 'bxc_timeup_incidents', array( 'monitor_id' => $mon, 'check_key' => 'http', 'severity' => 'critical', 'status' => 'resolved', 'title' => 'Caída <script>x</script>', 'message' => 'm', 'started_at' => $day( 6 ) . ' 10:00:00', 'last_seen_at' => $day( 6 ) . ' 10:30:00', 'resolved_at' => $day( 6 ) . ' 10:30:00' ) );
 $wpdb->insert( $wpdb->prefix . 'bxc_timeup_checks', array( 'monitor_id' => $mon, 'checked_at' => current_time( 'mysql', true ), 'state' => 'up', 'status_code' => 200, 'response_ms' => 200 ) );
 t( 'Monitor con 30 días de historial e incidente crítico', $mon > 0 );
-// Sitio DATA-VIEWER con caché local sincronizada (sin conexión real).
-$site = \BXC\DataViewer\Module::type()->create( array( 'name' => "Sitio $run", 'url' => 'https://example.com', 'site_uid' => wp_generate_uuid4(), 'keypass' => 'bxcdl_0123abcd_' . str_repeat( 'A', 43 ), 'client_id' => $cid ) );
-$clean['posts'][] = $site;
-update_post_meta( $site, '_bxc_dv_conn', 'connected' );
-update_post_meta( $site, '_bxc_dv_last_sync', current_time( 'mysql', true ) );
-$dvt = static fn( string $n ) => \BXC\DataViewer\Installer::t( $n );
-for ( $i = 0; $i < 60; $i++ ) {
-	$wpdb->replace( $dvt( 'traffic' ), array( 'site_id' => $site, 'day' => $day( $i ), 'pageviews' => 30, 'visitors' => 10, 'sessions' => $i < 30 ? 12 : 10 ) );
-}
-$wpdb->replace( $dvt( 'pages' ), array( 'site_id' => $site, 'day' => $day( 1 ), 'path' => '/contacto/', 'title' => 'Contacto <i>x</i>', 'views' => 50 ) );
-$wpdb->replace( $dvt( 'referrers' ), array( 'site_id' => $site, 'day' => $day( 1 ), 'host' => 'google.com', 'sessions' => 40 ) );
-$wpdb->replace( $dvt( 'campaigns' ), array( 'site_id' => $site, 'day' => $day( 2 ), 'ckey' => md5( 'a' . $run ), 'source' => 'newsletter', 'medium' => 'email', 'campaign' => 'inf' . strtolower( $run ), 'sessions' => 25 ) );
-$wpdb->replace( $dvt( 'campaigns' ), array( 'site_id' => $site, 'day' => $day( 2 ), 'ckey' => md5( 'b' . $run ), 'source' => 'otra', 'medium' => 'cpc', 'campaign' => 'ajena', 'sessions' => 7 ) );
-for ( $i = 0; $i < 9; $i++ ) {
-	$wpdb->insert( $dvt( 'forms' ), array( 'site_id' => $site, 'remote_id' => 100 + $i, 'created_at' => $day( $i + 1 ) . ' 12:00:00', 'form_id' => 1, 'form_title' => 'Contacto', 'status' => 'sent', 'utm_campaign' => $i < 3 ? 'inf' . strtolower( $run ) : '', 'extra' => 'secreto-personal' ) );
-}
-t( 'Sitio conectado con 60 días de tráfico y 9 formularios', $site > 0 );
-// Logotipo del cliente en ASSETS.
-$logo_asset = 0;
-if ( $on( 'assets' ) ) {
-	$mid = bxc_core_service( 'media' )->store_contents( $mkpng( 300, 120 ), "logo-$run.png", array( 'module' => 'assets', 'client_id' => $cid, 'visibility' => 'private' ) );
-	$logo_asset = \BXC\Assets\Module::type()->create( array( 'name' => "Logo $run", 'media_id' => $mid, 'kind' => 'logo', 'client_id' => $cid, 'mime' => 'image/png', 'ext' => 'png' ) );
-	$logo_asset = is_wp_error( $logo_asset ) ? 0 : (int) $logo_asset;
-	$clean['posts'][] = $logo_asset;
-	$mid2  = bxc_core_service( 'media' )->store_contents( $mkpng( 2400, 900 ), "foto-$run.png", array( 'module' => 'assets', 'visibility' => 'private' ) );
-	$photo = (int) \BXC\Assets\Module::type()->create( array( 'name' => "Foto $run", 'media_id' => $mid2, 'kind' => 'image', 'mime' => 'image/png', 'ext' => 'png' ) );
-	$clean['posts'][] = $photo;
-}
-t( 'Logotipo del cliente y foto grande en Recursos', $logo_asset > 0 );
+// Sitio DATA-VIEWER conectado a STATS, con respuestas simuladas (filtro bxc_dataviewer_pre_fetch; sin red).
+$mksite = static function ( string $name ) use ( $cid, &$clean ) {
+	$id = \BXC\DataViewer\Module::type()->create( array( 'name' => $name, 'source' => 'remote', 'url' => 'https://example.com', 'site_uid' => 'st-' . bin2hex( random_bytes( 8 ) ), 'keypass' => 'bxcst_0123abcd_' . str_repeat( 'A', 43 ), 'client_id' => $cid ) );
+	$clean['posts'][] = (int) $id;
+	update_post_meta( (int) $id, '_bxc_dv_conn', 'connected' );
+	return (int) $id;
+};
+$site     = $mksite( "Sitio $run" );
+$sim_days = 30;
+add_filter(
+	'bxc_dataviewer_pre_fetch',
+	$sim = static function ( $pre, $id, $op, $params ) use ( &$sim_days ) {
+		if ( null !== $pre ) {
+			return $pre;
+		}
+		if ( 'overview' === $op ) {
+			return array( 'status' => 200, 'data' => array( 'current' => array( 'sessions' => 360, 'visitors' => 300, 'pageviews' => 900, 'conversions' => 9, 'value' => 45000, 'conv_rate' => 2.5 ), 'previous' => 'none' === ( $params['compare'] ?? '' ) ? null : array( 'sessions' => 300, 'visitors' => 250, 'pageviews' => 750, 'conversions' => 6, 'value' => 30000 ), 'leads' => 4 ) );
+		}
+		if ( 'timeseries' === $op ) {
+			$pts = array();
+			for ( $t = strtotime( $params['from'] . ' 12:00 UTC' ), $e = strtotime( $params['to'] . ' 12:00 UTC' ); $t <= $e; $t += DAY_IN_SECONDS ) {
+				$pts[] = array( 'x' => gmdate( 'Y-m-d', $t ), 'sessions' => 12, 'visitors' => 10 );
+			}
+			return array( 'status' => 200, 'data' => array( 'interval' => 'day', 'points' => $pts ) );
+		}
+		if ( 'breakdown' === $op && 'channel' === ( $params['dim'] ?? '' ) ) {
+			return array( 'status' => 200, 'data' => array( 'items' => array( array( 'k' => 'organic', 'label' => 'Orgánico', 'sessions' => 200, 'conversions' => 5 ), array( 'k' => 'direct', 'label' => 'Directo', 'sessions' => 160, 'conversions' => 4 ) ) ) );
+		}
+		if ( 'breakdown' === $op && 'campaign' === ( $params['dim'] ?? '' ) && 'google' === ( $params['utm_source'] ?? '' ) ) {
+			return array( 'status' => 200, 'data' => array( 'items' => array( array( 'k' => 'verano', 'label' => 'verano', 'sessions' => 11, 'conversions' => 1 ) ) ) );
+		}
+		if ( 'breakdown' === $op && 'campaign' === ( $params['dim'] ?? '' ) ) {
+			return array( 'status' => 200, 'data' => array( 'items' => array( array( 'k' => 'verano', 'label' => 'verano', 'sessions' => 25, 'conversions' => 3 ), array( 'k' => 'ajena', 'label' => 'ajena', 'sessions' => 7, 'conversions' => 0 ) ) ) );
+		}
+		return $pre;
+	},
+	10,
+	4
+);
+t( 'Sitio conectado a STATS (respuestas simuladas)', $site > 0 );
+// Logotipo e imagen subidos a REPORTS (sin la biblioteca ASSETS).
+$logo_mid = (int) bxc_core_service( 'media' )->store_contents( $mkpng( 300, 120 ), "logo-$run.png", array( 'module' => 'reports', 'client_id' => $cid, 'visibility' => 'private' ) );
+$photo    = (int) bxc_core_service( 'media' )->store_contents( $mkpng( 2400, 900 ), "foto-$run.png", array( 'module' => 'reports', 'visibility' => 'private' ) );
+t( 'Logotipo y foto grande subidos a REPORTS', $logo_mid > 0 && $photo > 0 );
+$up = new WP_REST_Request( 'POST', '/bxc/v1/reports/image' );
+$tmp = wp_tempnam( 'bxc' );
+file_put_contents( $tmp, $mkpng( 40, 40 ) );
+$up->set_file_params( array( 'file' => array( 'name' => "sub-$run.png", 'type' => 'image/png', 'tmp_name' => $tmp, 'error' => 0, 'size' => filesize( $tmp ) ) ) );
+add_filter( 'bxc_reports_allow_local_upload', '__return_true' );
+$upr = rest_do_request( $up );
+remove_filter( 'bxc_reports_allow_local_upload', '__return_true' );
+$up_mid = (int) ( $upr->get_data()['media_id'] ?? 0 );
+t( 'Subida de imagen por REST (reports/image) → media_id', in_array( $upr->get_status(), array( 200, 201 ), true ) && ! empty( $upr->get_data()['media_id'] ), wp_json_encode( $upr->get_data() ) );
 
 section( '3. Períodos' );
-$p = Period::resolve( array( 'preset' => 'last_30', 'compare' => true ), 0, '2026-03-15' );
+$p = Period::resolve( array( 'preset' => 'last_30', 'compare' => true ), '2026-03-15' );
 t( 'Últimos 30 días: 30 días hasta hoy', '2026-02-14' === $p['from'] && '2026-03-15' === $p['to'] && 30 === $p['days'] );
 t( 'Período anterior de igual duración, contiguo', '2026-01-15' === $p['prev_from'] && '2026-02-13' === $p['prev_to'] );
-$p = Period::resolve( array( 'preset' => 'prev_month' ), 0, '2026-03-15' );
+$p = Period::resolve( array( 'preset' => 'prev_month' ), '2026-03-15' );
 t( 'Mes anterior (febrero, 28 días)', '2026-02-01' === $p['from'] && '2026-02-28' === $p['to'] && 28 === $p['days'] );
-$p = Period::resolve( array( 'preset' => 'prev_quarter' ), 0, '2026-05-10' );
+$p = Period::resolve( array( 'preset' => 'prev_quarter' ), '2026-05-10' );
 t( 'Trimestre anterior', '2026-01-01' === $p['from'] && '2026-03-31' === $p['to'] );
-$p = Period::resolve( array( 'preset' => 'custom', 'from' => '2026-02-30', 'to' => '2026-03-05' ), 0, '2026-03-15' );
+$p = Period::resolve( array( 'preset' => 'custom', 'from' => '2026-02-30', 'to' => '2026-03-05' ), '2026-03-15' );
 t( 'Fecha imposible en personalizado se descarta (vuelve a 30 días)', '2026-02-30' !== $p['from'] );
-$p = Period::resolve( array( 'preset' => 'custom', 'from' => '2020-01-01', 'to' => '2026-03-01' ), 0, '2026-03-15' );
+$p = Period::resolve( array( 'preset' => 'custom', 'from' => '2020-01-01', 'to' => '2026-03-01' ), '2026-03-15' );
 t( 'Máximo 730 días', $p['days'] <= 730 );
-$p = Period::resolve( array( 'preset' => 'campaign' ), $camp_id );
-t( 'Fechas de la campaña', $day( 20 ) === $p['from'] && $day( 1 ) === $p['to'] );
+$p = Period::resolve( array( 'preset' => 'campaign' ), '2026-03-15' );
+t( 'Preajuste «campaña» retirado → últimos 30 días', 'last_30' === $p['preset'] && '2026-02-14' === $p['from'] );
 t( 'Etiqueta en español', str_contains( Period::label( '2026-02-01', '2026-02-28' ), '1 de febrero de 2026' ) );
-$r = rest( 'POST', '/reports/items', array(), array( 'title' => 'x', 'period' => array( 'preset' => 'campaign' ) ) );
-t( '«Fechas de la campaña» sin campaña → 400', 400 === $r->get_status() );
 
 section( '4. Alta, estructura y validación' );
 $r   = rest( 'POST', '/reports/items', array(), array( 'title' => "Ejecutivo $run", 'report_type' => 'executive', 'client_id' => $cid ) );
@@ -206,7 +216,7 @@ foreach ( array_keys( Module::TYPES ) as $ty ) {
 		break;
 	}
 }
-t( 'Los 11 tipos tienen estructura válida', $okt );
+t( 'Los 10 tipos tienen estructura válida (sin «actividad»)', $okt && ! isset( Module::TYPES['activity'] ) );
 $r = rest( 'POST', '/reports/items', array(), array( 'title' => "Diseño raro $run", 'template' => 'inexistente' ) );
 $clean['reports'][] = (int) ( $r->get_data()['id'] ?? 0 );
 t( 'Diseño desconocido → se usa el diseño por defecto', 201 === $r->get_status() && 'executive' === $r->get_data()['template'] );
@@ -236,8 +246,8 @@ t( 'Filtro por otro tipo lo excluye', ! in_array( (int) $rep['id'], array_map( '
 
 section( '5. Fuentes de datos con datos reales' );
 $ctx = static function ( array $over = array() ) use ( $cid, $today ) {
-	$p = Period::resolve( array( 'preset' => 'last_30', 'compare' => true ), 0, $today );
-	return array_merge( array( 'client_id' => $cid, 'campaign_id' => 0, 'from' => $p['from'], 'to' => $p['to'], 'prev_from' => $p['prev_from'], 'prev_to' => $p['prev_to'], 'days' => 30, 'compare' => true, 'user_id' => get_current_user_id() ), $over );
+	$p = Period::resolve( array( 'preset' => 'last_30', 'compare' => true ), $today );
+	return array_merge( array( 'client_id' => $cid, 'from' => $p['from'], 'to' => $p['to'], 'prev_from' => $p['prev_from'], 'prev_to' => $p['prev_to'], 'days' => 30, 'compare' => true, 'user_id' => get_current_user_id() ), $over );
 };
 $kp = static fn( array $res, string $k ) => array_values( array_filter( $res['kpis'], static fn( $x ) => $x['key'] === $k ) )[0] ?? null;
 $tr = Sources::fetch( 'dataviewer.traffic', $ctx() );
@@ -246,13 +256,20 @@ t( 'Sesiones = suma exacta (30 × 12 = 360)', 360 === (int) $kp( $tr, 'sessions'
 t( 'Variación vs. anterior (+20 %)', 20.0 === (float) $kp( $tr, 'sessions' )['delta'] );
 t( 'Visitantes marcados como estimación', 'estimate' === $kp( $tr, 'visitors' )['status'] );
 t( 'Páginas por sesión (900/360 = 2,5)', 2.5 === (float) $kp( $tr, 'pps' )['value'] );
-t( 'Serie diaria completa (30 puntos + período anterior)', 30 === count( $tr['chart']['labels'] ) && 3 === count( $tr['chart']['series'] ) );
+t( 'Serie diaria completa (30 puntos, sesiones y visitantes)', 30 === count( $tr['chart']['labels'] ) && 2 === count( $tr['chart']['series'] ) && 12 === $tr['chart']['series'][0]['values'][0] );
+t( 'Tabla por sitio', 1 === count( $tr['table']['rows'] ) && "Sitio $run" === $tr['table']['rows'][0]['site'] );
 $fo = Sources::fetch( 'dataviewer.forms', $ctx() );
-t( 'Formularios: 9 envíos; conversión 9/360 = 2,5 %', 9 === (int) $kp( $fo, 'forms' )['value'] && 2.5 === (float) $kp( $fo, 'conversion' )['value'] );
-t( 'Formularios con campaña UTM: 3', 3 === (int) $kp( $fo, 'campaign_forms' )['value'] );
-t( 'Nunca incluye datos personales', ! str_contains( wp_json_encode( $fo ), 'secreto-personal' ) );
+t( 'Conversiones: 9 (+50 %); tasa 9/360 = 2,5 %', 9 === (int) $kp( $fo, 'conversions' )['value'] && 50.0 === (float) $kp( $fo, 'conversions' )['delta'] && 2.5 === (float) $kp( $fo, 'conv_rate' )['value'] );
+t( 'Leads compartidos: 4 (solo el conteo)', 4 === (int) $kp( $fo, 'leads' )['value'] );
 $so = Sources::fetch( 'dataviewer.sources', $ctx() );
-t( 'Fuentes: campañas y referentes', 32 === (int) $kp( $so, 'campaign_sessions' )['value'] && 'google.com' === $so['chart']['labels'][0] );
+t( 'Canales y campañas UTM (25 + 7 = 32 sesiones)', 32 === (int) $kp( $so, 'campaign_sessions' )['value'] && 2 === (int) $kp( $so, 'campaigns' )['value'] && 'Orgánico' === $so['chart']['labels'][0] );
+add_filter( 'bxc_dataviewer_pre_fetch', $fail = static fn( $pre, $id ) => (int) $id === (int) $GLOBALS['bxc_fail_site'] ? new WP_Error( 'bxc_dv_unreachable', 'sin respuesta' ) : $pre, 5, 2 );
+$GLOBALS['bxc_fail_site'] = $mksite( "Caído $run" );
+$x = Sources::fetch( 'dataviewer.traffic', $ctx() );
+$dbg = wp_json_encode( array( $x['status'] ?? null, $x['notes'] ?? null, \BXC\DataViewer\Service::site_ids( $cid, true ) ) );
+t( 'Un sitio sin respuesta → datos parciales con nota', 'partial' === ( $x['status'] ?? '' ) && str_contains( implode( ' ', $x['notes'] ), "Caído $run" ) && 360 === (int) $kp( $x, 'sessions' )['value'], $dbg );
+remove_filter( 'bxc_dataviewer_pre_fetch', $fail, 5 );
+wp_delete_post( (int) $GLOBALS['bxc_fail_site'], true );
 $au = Sources::fetch( 'timeup.availability', $ctx() );
 t( 'Disponibilidad ponderada exacta ((2880-10)/2880 = 99,65 %)', 99.65 === (float) $kp( $au, 'availability' )['value'], wp_json_encode( $kp( $au, 'availability' ) ) );
 t( 'Tiempo medio exacto (200 ms)', 200 === (int) $kp( $au, 'avg_ms' )['value'] );
@@ -260,24 +277,18 @@ t( 'Caída estimada: 10 × 15 min = 150 min (marcada estimación)', 150 === (int
 t( 'Detalle por monitor', 1 === count( $au['table']['rows'] ) && "Monitor $run" === $au['table']['rows'][0]['name'] );
 $in = Sources::fetch( 'timeup.incidents', $ctx() );
 t( 'Incidentes: 1 crítico resuelto en 30 min', 1 === (int) $kp( $in, 'critical' )['value'] && 30 === (int) $kp( $in, 'mttr' )['value'] );
-$tk = Sources::fetch( 'tasks.progress', $ctx( array( 'campaign_id' => $camp_id ) ) );
-t( 'Tareas: 1 completada en el período, 1 vencida', 1 === (int) $kp( $tk, 'completed' )['value'] && 1 === (int) $kp( $tk, 'overdue' )['value'] );
-t( 'Cumplimiento de plazos 50 %', 50.0 === (float) $kp( $tk, 'rate' )['value'] );
-$co = Sources::fetch( 'campaigns.overview', $ctx( array( 'campaign_id' => $camp_id ) ) );
-t( 'Campaña: duración 20 días y presupuesto', 20 === (int) $kp( $co, 'duration' )['value'] && 1500000.0 === (float) $kp( $co, 'budget' )['value'] );
-t( 'Campaña: recursos asociados por módulo (≥ 4)', (int) $kp( $co, 'resources' )['value'] >= 4 );
-$em = Sources::fetch( 'emms.summary', $ctx( array( 'campaign_id' => $camp_id ) ) );
+$em = Sources::fetch( 'emms.summary', $ctx() );
 t( 'Emailing enviado en el período: 1', 1 === (int) $kp( $em, 'sent' )['value'] );
 t( 'Aperturas y clics: «No disponible» con motivo (nunca inventados)', 'unavailable' === $kp( $em, 'opens' )['status'] && null === $kp( $em, 'opens' )['value'] && '' !== $kp( $em, 'opens' )['note'] );
-t( 'Sesiones atribuidas por UTM de la campaña (25, excluye otras)', 25 === (int) $kp( $em, 'sessions' )['value'], wp_json_encode( $kp( $em, 'sessions' ) ) );
-$qq = Sources::fetch( 'qr.summary', $ctx( array( 'campaign_id' => $camp_id ) ) );
+$qq = Sources::fetch( 'qr.summary', $ctx() );
 t( 'QR: escaneos no disponibles; datos parciales', 'unavailable' === $kp( $qq, 'scans' )['status'] && 'partial' === $qq['status'] );
-$uu = Sources::fetch( 'url.summary', $ctx( array( 'campaign_id' => $camp_id ) ) );
+$uu = Sources::fetch( 'url.summary', $ctx() );
 t( 'URL: inventario y clics no disponibles', 1 === (int) $kp( $uu, 'total' )['value'] && 'unavailable' === $kp( $uu, 'clicks' )['status'] );
+t( 'URL: sesiones atribuidas por fuente y campaña UTM en los sitios (google/verano = 11)', 11 === (int) $kp( $uu, 'sessions' )['value'] && 'real' === $kp( $uu, 'sessions' )['status'], wp_json_encode( $kp( $uu, 'sessions' ) ) );
 $x = Sources::fetch( 'nada.desconocida', $ctx() );
 t( 'Fuente desconocida → no disponible', 'unavailable' === $x['status'] );
 $x = Sources::fetch( 'campaigns.overview', $ctx() );
-t( 'Fuente que exige campaña sin campaña → no disponible con motivo', 'unavailable' === $x['status'] && str_contains( $x['note'], 'campaña' ) );
+t( 'Fuente de CAMPAIGNS (retirado) → desconocida', 'unavailable' === $x['status'] );
 $x = Sources::fetch( 'dataviewer.traffic', $ctx( array( 'client_id' => 999999 ) ) );
 t( 'Cliente sin sitios → no disponible', 'unavailable' === $x['status'] );
 $x = Sources::fetch( 'timeup.availability', $ctx( array( 'from' => '2001-01-01', 'to' => '2001-01-31', 'prev_from' => '2000-12-01', 'prev_to' => '2000-12-31' ) ) );
@@ -297,15 +308,13 @@ remove_filter( 'bxc_reports_sources', $bad );
 Sources::reset();
 
 section( '6. Generación (inmediata)' );
-$rid  = (int) rest( 'POST', '/reports/items', array(), array( 'title' => "Campaña <script>alert(1)</script> $run", 'subtitle' => '<img src=x onerror=alert(1)>', 'report_type' => 'campaign', 'template' => 'marketing', 'campaign_id' => $camp_id, 'period' => array( 'preset' => 'campaign' ), 'branding' => array( 'show_toc' => true, 'confidential' => true, 'footer' => 'Pie <b>x</b>' ) ) )->get_data()['id'];
+$rid  = (int) rest( 'POST', '/reports/items', array(), array( 'title' => "Campaña <script>alert(1)</script> $run", 'subtitle' => '<img src=x onerror=alert(1)>', 'report_type' => 'campaign', 'template' => 'marketing', 'client_id' => $cid, 'period' => array( 'preset' => 'last_30' ), 'branding' => array( 'show_toc' => true, 'confidential' => true, 'footer' => 'Pie <b>x</b>', 'logo_media_id' => $logo_mid ) ) )->get_data()['id'];
 $clean['reports'][] = $rid;
 $secs = $T->get( $rid )['sections'];
 $secs[] = array( 'type' => 'text', 'title' => 'Notas', 'content' => '<p>Texto <strong>propio</strong><script>alert(2)</script></p>' );
 $secs[] = array( 'type' => 'data', 'source' => 'timeup.availability' );
 $secs[] = array( 'type' => 'data', 'source' => 'timeup.incidents' );
-if ( ! empty( $photo ) ) {
-	$secs[] = array( 'type' => 'image', 'asset_id' => $photo, 'caption' => 'Foto' );
-}
+$secs[] = array( 'type' => 'image', 'media_id' => $photo, 'caption' => 'Foto' );
 $T->update( $rid, array( 'sections' => $secs ) );
 $heard = array();
 add_action( 'bxc_event_report_generated', $lis = static function ( $p ) use ( &$heard ) { $heard[] = $p; } );
@@ -332,16 +341,16 @@ t( 'Texto libre conserva formato permitido', str_contains( $html, '<strong>propi
 t( 'Valores de fuentes escapados (nombre de URL e incidente)', str_contains( $html, 'URL &lt;b&gt;negrita&lt;/b&gt;' ) || ! str_contains( $html, '<b>negrita</b>' ) );
 t( 'Marca de datos: «No disponible» y leyenda', str_contains( $html, 'No disponible' ) && str_contains( $html, 'nunca se reemplaza por valores inventados' ) );
 t( 'Fecha de actualización de los datos visible', str_contains( $html, 'Datos actualizados al' ) );
-t( 'Logotipo del cliente (ASSETS) incrustado', ! $logo_asset || str_contains( $html, 'alt="Logotipo"' ) );
-t( 'Imagen grande reducida e incrustada (≤ 1600 px)', empty( $photo ) || ( preg_match( '/<img src="(data:image\/png;base64,[^"]+)" alt="Foto"/', $html, $mm ) && ( $sz = getimagesizefromstring( base64_decode( substr( $mm[1], 22 ) ) ) ) && $sz[0] <= 1600 ) );
+t( 'Logotipo subido incrustado', str_contains( $html, 'alt="Logotipo"' ) );
+t( 'Imagen grande reducida e incrustada (≤ 1600 px)', ( preg_match( '/<img src="(data:image\/png;base64,[^"]+)" alt="Foto"/', $html, $mm ) && ( $sz = getimagesizefromstring( base64_decode( substr( $mm[1], 22 ) ) ) ) && $sz[0] <= 1600 ) );
 t( 'Gráficos SVG incrustados', substr_count( $html, 'data:image/svg+xml;base64,' ) >= 2 );
 t( 'Índice y marca «Confidencial»', str_contains( $html, 'Contenido' ) && str_contains( $html, 'Confidencial' ) );
 $snap = json_decode( (string) $raw['snapshot'], true );
 t( 'Instantánea de datos congelada (sin imágenes embebidas)', is_array( $snap ) && 1 === $snap['schema'] && true === $snap['branding']['logo'] || false === $snap['branding']['logo'] );
-t( 'Instantánea: período de la campaña y cliente heredado', $day( 20 ) === $snap['period']['from'] && $cid === (int) $snap['client']['id'] );
+t( 'Instantánea: período y cliente', $day( 29 ) === $snap['period']['from'] && $cid === (int) $snap['client']['id'] );
 t( 'Fecha de datos registrada en la versión', ! empty( $raw['data_as_of'] ) );
 t( 'Informe pasa a «Generado»', 'ready' === $T->get( $rid )['status'] );
-t( 'Evento report.generated emitido', 1 === count( $heard ) && $rid === $heard[0]['id'] && $camp_id === $heard[0]['campaign_id'] );
+t( 'Evento report.generated emitido (sin campaña)', 1 === count( $heard ) && $rid === $heard[0]['id'] && $cid === $heard[0]['client_id'] && ! isset( $heard[0]['campaign_id'] ) );
 remove_action( 'bxc_event_report_generated', $lis );
 t( 'Auditoría de la generación', (bool) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}bxc_audit WHERE module = 'reports' AND action = 'generated' AND object_id = %s", (string) $rid ) ) );
 t( 'Notificación al usuario que generó', (bool) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}bxc_notifications WHERE group_key = %s AND user_id = %d", 'reports:' . $rid, $admin->ID ) ) );
@@ -455,7 +464,7 @@ $mids = $wpdb->get_col( $wpdb->prepare( 'SELECT pdf_media_id FROM ' . Installer:
 t( 'Retención: solo las últimas 3 versiones', 3 === Versions::count( $rid ), $before . ' → ' . Versions::count( $rid ) );
 remove_filter( 'bxc_reports_keep_versions', $keep );
 t( 'Numeración continua tras la retención', Versions::latest( $rid )['version'] === $before + 2 );
-$orph = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}bxc_media WHERE module = 'reports' AND id NOT IN (SELECT html_media_id FROM " . Installer::t() . ') AND id NOT IN (SELECT pdf_media_id FROM ' . Installer::t() . ')' );
+$orph = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}bxc_media WHERE module = 'reports' AND id NOT IN (" . (int) $logo_mid . ',' . (int) $photo . ',' . (int) $up_mid . ") AND id NOT IN (SELECT html_media_id FROM " . Installer::t() . ') AND id NOT IN (SELECT pdf_media_id FROM ' . Installer::t() . ')' );
 t( 'Archivos de versiones borradas eliminados (sin huérfanos)', 0 === $orph, (string) $orph );
 $lv = Versions::latest( $rid, true );
 $lvm = (int) Versions::raw( $lv['id'] )['pdf_media_id'];
@@ -475,7 +484,7 @@ $r = rest( 'POST', '/reports/items/' . $rid . '/template', array(), array( 'name
 t( 'Guardar informe como plantilla (estructura y marca, sin cliente)', 201 === $r->get_status() && 'campaign' === $r->get_data()['report_type'] && ! isset( $r->get_data()['client_id'] ) );
 $tpl2 = $r->get_data()['id'];
 $r = rest( 'GET', '/reports/templates' );
-t( 'Catálogo con diseños, tipos y plantillas propias', 5 === count( $r->get_data()['designs'] ) && 11 === count( $r->get_data()['types'] ) && count( $r->get_data()['custom'] ) >= 2 );
+t( 'Catálogo con diseños, tipos y plantillas propias', 5 === count( $r->get_data()['designs'] ) && 10 === count( $r->get_data()['types'] ) && count( $r->get_data()['custom'] ) >= 2 );
 t( 'Eliminar plantilla', 200 === rest( 'DELETE', '/reports/templates/' . $tpl['id'] )->get_status() && 404 === rest( 'DELETE', '/reports/templates/' . $tpl['id'] )->get_status() );
 rest( 'DELETE', '/reports/templates/' . $tpl2 );
 t( 'Diseño «custom» usa colores de marca', '#abcdef' === Templates::design( 'custom', array( 'primary' => '#abcdef' ) )['primary'] );
@@ -483,17 +492,9 @@ t( 'Diseño «custom» usa colores de marca', '#abcdef' === Templates::design( '
 section( '13. Integraciones con otros módulos' );
 $rel = bxc_core_service( 'relations' );
 t( 'Relación informe ↔ cliente', (bool) $rel->find( 'reports', $rid, 'clients', $cid, 'client' ) || in_array( 'reports', array_keys( $rel->count_by_module( 'clients', $cid ) ), true ) );
-$dash = rest( 'GET', '/campaigns/items/' . $camp_id . '/dashboard' )->get_data();
-$grp  = array_values( array_filter( $dash['groups'], static fn( $g ) => 'reports' === $g['module'] ) )[0] ?? null;
-t( 'Panel de campaña: grupo «Informes» con el informe', $grp && $grp['total'] >= 1 );
-$r = rest( 'GET', '/reports/recent', array( 'campaign_id' => $camp_id ) );
-t( 'Informes generados recientes por campaña', 200 === $r->get_status() && count( $r->get_data()['items'] ) >= 1 && str_contains( $r->get_data()['items'][0]['report_title'], 'Campaña' ) );
-$r = rest( 'POST', '/reports/items/' . $rid . '/task', array(), array( 'title' => "Seguimiento $run", 'due_date' => $day( -7 ) ) );
-$tid = (int) ( $r->get_data()['task_id'] ?? 0 );
-$clean['tasks'][] = $tid;
-$task = $tid ? $ts->get( $tid, true ) : null;
-t( 'Tarea de seguimiento en TASKS con origen el informe', 201 === $r->get_status() && 'reports' === $task['origin_module'] && $rid === (int) $task['origin_id'] && $camp_id === (int) $task['campaign_id'] );
-t( 'Tarea: origen resuelto (título y ruta del informe)', ! empty( $task['origin']['available'] ) && 'reports/' . $rid === $task['origin']['route'] );
+$r = rest( 'GET', '/reports/recent', array( 'client_id' => $cid ) );
+t( 'Informes generados recientes por cliente', 200 === $r->get_status() && count( $r->get_data()['items'] ) >= 1 && str_contains( $r->get_data()['items'][0]['report_title'], 'Campaña' ) );
+t( 'Acción «tarea de seguimiento» retirada → 404', 404 === rest( 'POST', '/reports/items/' . $rid . '/task', array(), array( 'title' => 'x' ) )->get_status() );
 t( 'Indicador global «Informes (30 días)» del Core', isset( \BXC\Core\Dashboard\SummaryService::INDICATORS['reports_latest'] ) );
 $ind = Module::summary();
 $n30 = (int) $GLOBALS['wpdb']->get_var( "SELECT COUNT(*) FROM {$GLOBALS['wpdb']->prefix}bxc_report_versions WHERE status = 'done' AND finished_at >= UTC_TIMESTAMP() - INTERVAL 30 DAY" );
@@ -503,35 +504,16 @@ $clean['reports'][] = (int) ( $dup->get_data()['id'] ?? 0 );
 t( 'Duplicar informe (sin versiones)', 201 === $dup->get_status() && 0 === Versions::count( (int) $dup->get_data()['id'] ) );
 
 section( '14. Rendimiento y volumen' );
-// 3 sitios × 365 días de tráfico, 200 páginas y 500 formularios.
-$sites = array( $site );
-for ( $k = 0; $k < 2; $k++ ) {
-	$s2 = \BXC\DataViewer\Module::type()->create( array( 'name' => "Sitio V$k $run", 'url' => 'https://example.com', 'site_uid' => wp_generate_uuid4(), 'keypass' => 'bxcdl_0123abcd_' . str_repeat( 'B', 43 ), 'client_id' => $cid ) );
-	update_post_meta( $s2, '_bxc_dv_conn', 'connected' );
-	update_post_meta( $s2, '_bxc_dv_last_sync', current_time( 'mysql', true ) );
-	$clean['posts'][] = $s2;
-	$sites[]          = $s2;
-}
-foreach ( $sites as $s ) {
-	$vals = array();
-	for ( $i = 0; $i < 365; $i++ ) {
-		$vals[] = $wpdb->prepare( '(%d,%s,%d,%d,%d)', $s, $day( $i ), 300 + $i % 50, 100 + $i % 20, 120 + $i % 30 );
-	}
-	$wpdb->query( 'REPLACE INTO ' . $dvt( 'traffic' ) . ' (site_id, day, pageviews, visitors, sessions) VALUES ' . implode( ',', $vals ) ); // phpcs:ignore
-	$vals = array();
-	for ( $i = 0; $i < 200; $i++ ) {
-		$vals[] = $wpdb->prepare( '(%d,%s,%s,%s,%d)', $s, $day( $i % 300 ), '/p/' . $i . '/', 'Página ' . $i, 10 + $i );
-	}
-	$wpdb->query( 'REPLACE INTO ' . $dvt( 'pages' ) . ' (site_id, day, path, title, views) VALUES ' . implode( ',', $vals ) ); // phpcs:ignore
-}
+// 3 sitios × 365 días de tráfico (simulados).
+$sites = array( $site, $mksite( "Sitio V0 $run" ), $mksite( "Sitio V1 $run" ) );
 $big = (int) rest( 'POST', '/reports/items', array(), array( 'title' => "Anual $run", 'report_type' => 'traffic', 'template' => 'technical', 'client_id' => $cid, 'period' => array( 'preset' => 'custom', 'from' => $day( 364 ), 'to' => $day( 0 ) ) ) )->get_data()['id'];
 $clean['reports'][] = $big;
 $bs = $T->get( $big )['sections'];
-foreach ( array( 'dataviewer.forms', 'dataviewer.activity', 'timeup.availability', 'timeup.incidents', 'tasks.progress', 'campaigns.list' ) as $src ) {
+foreach ( array( 'dataviewer.forms', 'dataviewer.sources', 'timeup.availability', 'timeup.incidents', 'emms.summary', 'url.summary' ) as $src ) {
 	$bs[] = array( 'type' => 'data', 'source' => $src );
 }
 $T->update( $big, array( 'sections' => $bs ) );
-t( 'Informe anual con 9 secciones de datos → segundo plano automático', Builder::weight( Builder::definition( $T->get( $big ) ) ) > \BXC\Reports\Service::async_threshold() );
+t( 'Informe anual con muchas secciones de datos → segundo plano automático', Builder::weight( Builder::definition( $T->get( $big ) ) ) > \BXC\Reports\Service::async_threshold() );
 $m0 = memory_get_peak_usage( true );
 $t0 = microtime( true );
 $r  = $gen( $big, 'inline' );
@@ -543,9 +525,7 @@ echo '    · ' . round( $el, 2 ) . ' s · ' . ( $r['version']['pdf_pages'] ?? 0 
 $snapb = json_decode( (string) Versions::raw( $r['version']['id'] )['snapshot'], true );
 $trb   = $snapb['sections'][1]['result'];
 t( 'Gráfico anual con 365 puntos', 365 === count( $trb['chart']['labels'] ) );
-t( 'Tabla limitada (15 páginas más vistas)', 15 === count( $trb['table']['rows'] ) );
-$wpdb->query( 'DELETE FROM ' . $dvt( 'traffic' ) . ' WHERE site_id IN (' . implode( ',', array_map( 'intval', $sites ) ) . ')' ); // phpcs:ignore
-$wpdb->query( 'DELETE FROM ' . $dvt( 'pages' ) . ' WHERE site_id IN (' . implode( ',', array_map( 'intval', $sites ) ) . ')' ); // phpcs:ignore
+t( 'Tabla con los 3 sitios', 3 === count( $trb['table']['rows'] ) );
 
 section( '15. Eliminación' );
 $vids = $wpdb->get_col( $wpdb->prepare( 'SELECT pdf_media_id FROM ' . Installer::t() . ' WHERE report_id = %d', $rid ) );
@@ -555,8 +535,9 @@ t( 'Sus versiones y archivos se eliminan', 0 === (int) $wpdb->get_var( $wpdb->pr
 $wpdb->delete( $wpdb->prefix . 'bxc_timeup_daily', array( 'monitor_id' => $mon ) );
 $wpdb->delete( $wpdb->prefix . 'bxc_timeup_incidents', array( 'monitor_id' => $mon ) );
 $wpdb->delete( $wpdb->prefix . 'bxc_timeup_checks', array( 'monitor_id' => $mon ) );
-foreach ( array( 'campaigns', 'forms', 'referrers' ) as $tb ) {
-	$wpdb->delete( $dvt( $tb ), array( 'site_id' => $site ) );
+remove_filter( 'bxc_dataviewer_pre_fetch', $sim, 10 );
+foreach ( array( $logo_mid, $photo, $up_mid ) as $m ) {
+	bxc_core_service( 'media' )->delete( $m );
 }
 update_option( Templates::OPTION, $tpl_backup, false );
 foreach ( array( $viewer, $editor, $sub ) as $uid ) {

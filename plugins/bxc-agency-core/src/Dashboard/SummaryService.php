@@ -16,13 +16,9 @@ defined( 'ABSPATH' ) || exit;
 final class SummaryService {
 	/** Indicadores globales y módulo que los provee. */
 	public const INDICATORS = array(
-		'campaigns_active' => array( 'Campañas activas', 'campaigns' ),
-		'tasks_pending'    => array( 'Tareas pendientes', 'tasks' ),
-		'tasks_overdue'    => array( 'Tareas atrasadas', 'tasks' ),
 		'emailings'        => array( 'Emailings generados', 'emms' ),
 		'qr_codes'         => array( 'QR generados', 'qr' ),
 		'urls'             => array( 'URLs creadas', 'url' ),
-		'assets'           => array( 'Recursos disponibles', 'assets' ),
 		'sites_monitored'  => array( 'Sitios monitoreados', 'timeup' ),
 		'alerts_critical'  => array( 'Alertas críticas', 'core' ),
 		'reports_latest'   => array( 'Informes (30 días)', 'reports' ),

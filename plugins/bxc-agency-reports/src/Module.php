@@ -16,7 +16,7 @@ final class Module {
 	public const STATUSES = array( 'draft' => 'Borrador', 'ready' => 'Generado', 'archived' => 'Archivado' );
 	public const TYPES    = array(
 		'executive'    => 'Ejecutivo consolidado',
-		'campaign'     => 'Campaña',
+		'campaign'     => 'Campañas UTM',
 		'email'        => 'Email marketing',
 		'qr'           => 'Códigos QR',
 		'traffic'      => 'Tráfico',
@@ -24,7 +24,6 @@ final class Module {
 		'forms'        => 'Formularios',
 		'monitoring'   => 'Monitoreo',
 		'availability' => 'Disponibilidad',
-		'activity'     => 'Actividad',
 		'custom'       => 'Personalizado',
 	);
 	public const PRESETS  = array(
@@ -35,7 +34,6 @@ final class Module {
 		'prev_month' => 'Mes anterior',
 		'prev_quarter' => 'Trimestre anterior',
 		'this_year'  => 'Año en curso',
-		'campaign'   => 'Fechas de la campaña',
 		'custom'     => 'Personalizado',
 	);
 	private static ?RecordType $type = null;
@@ -146,9 +144,6 @@ final class Module {
 		if ( empty( $d['period'] ) ) {
 			$d['period'] = Period::sanitize( array() );
 		}
-		if ( 'campaign' === ( $d['period']['preset'] ?? '' ) && empty( $d['campaign_id'] ) ) {
-			return new \WP_Error( 'bxc_invalid', 'El período "Fechas de la campaña" requiere seleccionar una campaña.', array( 'status' => 400, 'field' => 'period' ) );
-		}
 		if ( ! is_array( $d['sections'] ?? null ) || ! $d['sections'] ) {
 			// Informe nuevo sin secciones: se parte del tipo elegido.
 			$d['sections'] = Sections::sanitize( Templates::default_sections( (string) ( $d['report_type'] ?? 'executive' ) ) );
@@ -176,7 +171,7 @@ final class Module {
 		$rec['client_name']      = $rec['client_id'] ? (string) ( bxc_core_service( 'clients' )->get( (int) $rec['client_id'] )['trade_name'] ?? '' ) : '';
 		$rec['type_label']       = self::TYPES[ $rec['report_type'] ] ?? '';
 		$rec['template_label']   = Templates::DESIGNS[ $rec['template'] ]['label'] ?? '';
-		$rec['period_resolved']  = Period::resolve( (array) $rec['period'], (int) $rec['campaign_id'] );
+		$rec['period_resolved']  = Period::resolve( (array) $rec['period'] );
 		return $rec;
 	}
 

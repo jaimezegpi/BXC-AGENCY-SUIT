@@ -26,16 +26,13 @@
 	} );
 
 	async function form( ctx, u ) {
-		u = u || { name: '', original_url: '', utm: {}, custom_params: [], inherit_campaign: true, client_id: 0, campaign_id: 0, tags: [], notes: '' };
+		u = u || { name: '', original_url: '', utm: {}, custom_params: [], client_id: 0, tags: [], notes: '' };
 		const err = h( 'div' );
 		const save = h( 'button', { class: 'bxc-btn', type: 'submit' }, u.id ? 'Guardar cambios' : 'Crear URL' );
-		const editor = B.utmEditor( { url: u.original_url, utm: u.utm, custom: u.custom_params, inherit: u.inherit_campaign, campaignId: u.campaign_id, urlLabel: 'URL original' } );
-		const campPicker = B.recordPicker( { module: 'campaigns', name: 'campaign_id', value: u.campaign_id, label: 'Campaña (opcional)', emptyLabel: '— Sin campaña —' } );
-		campPicker.addEventListener( 'change', ( e ) => { if ( e.target.name === 'campaign_id' ) editor.setCampaign( e.target.value ); } );
+		const editor = B.utmEditor( { url: u.original_url, utm: u.utm, custom: u.custom_params, urlLabel: 'URL original' } );
 		const meta = h( 'div', { class: 'bxc-form-grid' },
 			B.field( { label: 'Nombre', name: 'name', value: u.name, required: true, span: true } ),
 			B.clientPicker( { value: u.client_id } ),
-			campPicker,
 			B.field( { label: 'Etiquetas', name: 'tags', value: ( u.tags || [] ).join( ', ' ), help: 'Separadas por coma.' } ),
 			B.field( { label: 'Notas', name: 'notes', type: 'textarea', value: u.notes, span: true } ) );
 		const f = h( 'form', { class: 'bxc-stack', novalidate: true }, err,
@@ -46,8 +43,7 @@
 			e.preventDefault();
 			const d = B.formData( meta );
 			const v = editor.getValue();
-			const body = { name: d.name, client_id: Number( d.client_id ) || 0, tags: d.tags, notes: d.notes, original_url: v.url, utm: v.utm, custom_params: v.custom, inherit_campaign: v.inherit };
-			if ( d.campaign_id !== undefined ) body.campaign_id = Number( d.campaign_id ) || 0;
+			const body = { name: d.name, client_id: Number( d.client_id ) || 0, tags: d.tags, notes: d.notes, original_url: v.url, utm: v.utm, custom_params: v.custom };
 			B.withLoading( save, async () => {
 				try {
 					const r = await api( u.id ? 'url/items/' + u.id : 'url/items', { method: u.id ? 'PUT' : 'POST', body } );
@@ -82,7 +78,7 @@
 		}
 		if ( B.can( 'bxc_url_delete' ) ) more.push( 'sep', { label: 'Eliminar', icon: 'trash', danger: true, onClick: async () => { if ( ! await B.confirm( { title: 'Eliminar URL', message: '"' + u.name + '" se eliminará definitivamente.', confirmLabel: 'Eliminar', danger: true } ) ) return; try { await api( 'url/items/' + u.id, { method: 'DELETE' } ); B.navigate( 'url' ); } catch ( e ) { B.errorToast( e ); } } } );
 		if ( more.length ) actions.push( B.dropdown( { iconName: 'menu', ariaLabel: 'Más acciones', items: more, btnClass: 'bxc-btn bxc-btn--secondary bxc-btn--icon' } ) );
-		el.appendChild( B.pageHead( { title: u.name, subtitle: ( u.client_name || 'Sin cliente' ) + ( u.campaign_name ? ' · ' + u.campaign_name : '' ) + ( u.status === 'archived' ? ' · Archivada' : '' ), breadcrumb: [ { label: 'URLs marcadas', route: 'url' }, { label: u.name } ], actions } ) );
+		el.appendChild( B.pageHead( { title: u.name, subtitle: ( u.client_name || 'Sin cliente' ) + ( u.status === 'archived' ? ' · Archivada' : '' ), breadcrumb: [ { label: 'URLs marcadas', route: 'url' }, { label: u.name } ], actions } ) );
 
 		const out = h( 'input', { class: 'bxc-input bxc-mono', readonly: true, value: u.final_url, 'aria-label': 'URL resultante' } );
 		const checkBox = h( 'div' );
@@ -103,18 +99,16 @@
 			h( 'div', { class: 'bxc-row bxc-between' }, h( 'h3', { class: 'bxc-h3' }, 'Verificación del destino' ), checkBtn ),
 			checkBox,
 			h( 'p', { class: 'bxc-help', style: { margin: 0 } }, 'Comprueba que el servidor responde (sin descargar el contenido). Direcciones internas o privadas se bloquean por seguridad.' ) );
-		// Parámetros efectivos (incluye los heredados de la campaña), tomados de la URL resultante.
+		// Parámetros efectivos, tomados de la URL resultante.
 		let params = [];
 		try {
 			const orig = new URL( u.original_url ).searchParams;
 			params = [ ...new URL( u.final_url ).searchParams.entries() ].filter( ( [ k ] ) => ! orig.has( k ) );
 		} catch ( e ) { params = Object.entries( u.utm || {} ); }
-		const own = u.utm || {};
 		const info = h( 'div', { class: 'bxc-card' }, h( 'div', { class: 'bxc-card__head' }, h( 'h2', { class: 'bxc-h3' }, 'Parámetros' ) ),
 			h( 'dl', { class: 'bxc-dl' },
 				h( 'dt', null, 'URL original' ), h( 'dd', { class: 'bxc-mono' }, u.original_url ),
-				params.map( ( [ k, v ] ) => [ h( 'dt', { class: 'bxc-mono' }, k ), h( 'dd', { class: 'bxc-mono' }, v, k.startsWith( 'utm_' ) && ! own[ k ] ? h( 'span', { class: 'bxc-badge', style: { marginLeft: '8px' } }, 'de campaña' ) : null ) ] ),
-				h( 'dt', null, 'Herencia de campaña' ), h( 'dd', null, u.campaign_id ? ( u.inherit_campaign ? 'Sí' : 'No' ) : '—' ),
+				params.map( ( [ k, v ] ) => [ h( 'dt', { class: 'bxc-mono' }, k ), h( 'dd', { class: 'bxc-mono' }, v ) ] ),
 				h( 'dt', null, 'Etiquetas' ), h( 'dd', null, u.tags.length ? u.tags.join( ', ' ) : '—' ),
 				h( 'dt', null, 'Creada' ), h( 'dd', null, fmt.datetime( u.created_at ) )
 			),

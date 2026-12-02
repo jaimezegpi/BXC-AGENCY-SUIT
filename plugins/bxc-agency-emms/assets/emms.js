@@ -15,7 +15,7 @@
 		const base = { id: uid(), type, padding: [ 10, 20, 10, 20 ], bg_color: '', hide_mobile: false };
 		switch ( type ) {
 			case 'text': return Object.assign( base, { html: '<p>Escriba aquí su texto.</p>', font: '', size: 0, color: '', align: 'left', line_height: 0, link: '', utm_content: '' } );
-			case 'image': return Object.assign( base, { src: '', asset_id: 0, width: 0, height: 0, alt: '', link: '', align: 'center', fluid: true, utm_content: '' } );
+			case 'image': return Object.assign( base, { src: '', width: 0, height: 0, alt: '', link: '', align: 'center', fluid: true, utm_content: '' } );
 			case 'button': return Object.assign( base, { text: 'Ver más', link: '', bg: '#2563eb', color: '#ffffff', radius: 6, size: 16, align: 'center', full: false, btn_padding: [ 12, 28, 12, 28 ], utm_content: '' } );
 			case 'divider': return Object.assign( base, { color: '#e5e7eb', thickness: 1, width: 100, align: 'center' } );
 			case 'spacer': return Object.assign( base, { padding: [ 0, 0, 0, 0 ], height: 24 } );
@@ -46,13 +46,6 @@
 		} },
 	};
 
-	// Preajuste desde campañas.
-	let pending = null;
-	B.registerRecordAction( ( module, record ) => {
-		if ( module !== 'campaigns' || ! canEdit() ) return null;
-		return h( 'button', { class: 'bxc-btn bxc-btn--secondary', type: 'button', onclick: () => { pending = { campaign_id: record.id, client_id: record.client_id || 0, name: 'Emailing · ' + record.name }; B.navigate( 'emms/new' ); } }, icon( 'mail', 16 ), 'Crear emailing' );
-	} );
-
 	/* ---------- Listado ---------- */
 	B.registerView( 'emms', { title: 'Emailings', render( ctx ) {
 		ctx.el.appendChild( B.pageHead( { title: 'Emailings', subtitle: 'Diseñe emailings compatibles con Outlook, Gmail y móviles; valide, publique y exporte.', actions: canEdit() ? [ h( 'a', { class: 'bxc-btn', href: B.routeHref( 'emms/new' ), 'data-route': 'emms/new' }, icon( 'plus', 16 ), 'Nuevo emailing' ) ] : null } ) );
@@ -77,16 +70,14 @@
 
 	/* ---------- Nuevo: plantilla ---------- */
 	B.registerView( 'emms/new', { title: 'Nuevo emailing', render( ctx ) {
-		const preset = pending || {};
-		pending = null;
-		const name = B.field( { label: 'Nombre del emailing', name: 'name', value: preset.name || '', required: true } );
+		const name = B.field( { label: 'Nombre del emailing', name: 'name', value: '', required: true } );
 		const err = h( 'div' );
 		const grid = h( 'div', { class: 'bxm-templates' }, Object.entries( TEMPLATES ).map( ( [ id, t ] ) => h( 'button', { type: 'button', class: 'bxc-card bxm-template', onclick: async ( ev ) => {
 			const n = name.querySelector( 'input' ).value.trim();
 			if ( ! n ) { B.clear( err ).append( h( 'div', { class: 'bxc-alert bxc-alert--critical' }, icon( 'alert' ), 'Indique un nombre.' ) ); name.querySelector( 'input' ).focus(); return; }
 			ev.currentTarget.disabled = true;
 			try {
-				const r = await api( 'emms/items', { method: 'POST', body: { name: n, subject: n, client_id: preset.client_id || 0, campaign_id: preset.campaign_id || 0, design: t.design() } } );
+				const r = await api( 'emms/items', { method: 'POST', body: { name: n, subject: n, client_id: 0, design: t.design() } } );
 				B.navigate( 'emms/' + r.id + '/edit' );
 			} catch ( x ) { ev.currentTarget.disabled = false; B.errorToast( x ); }
 		} }, h( 'span', { class: 'bxm-template__icon' }, icon( id === 'blank' ? 'plus' : id === 'newsletter' ? 'file' : 'flag', 22 ) ), h( 'strong', null, t.label ), h( 'span', { class: 'bxc-small bxc-muted' }, t.text ) ) ) );
@@ -170,7 +161,7 @@
 	/* ---------- Editor ---------- */
 	B.registerView( 'emms/:id/edit', { title: 'Editor de emailing', async render( ctx ) {
 		const rec = await api( 'emms/items/' + ctx.params.id );
-		const doc = { name: rec.name, subject: rec.subject, preheader: rec.preheader, general_url: rec.general_url, utm: rec.utm, custom_params: rec.custom_params, inherit_campaign: rec.inherit_campaign, campaign_id: rec.campaign_id, client_id: rec.client_id, status: rec.status, send_date: rec.send_date, tags: rec.tags, notes: rec.notes, design: clone( rec.design ) };
+		const doc = { name: rec.name, subject: rec.subject, preheader: rec.preheader, general_url: rec.general_url, utm: rec.utm, custom_params: rec.custom_params, client_id: rec.client_id, status: rec.status, send_date: rec.send_date, tags: rec.tags, notes: rec.notes, design: clone( rec.design ) };
 		const D = doc.design;
 		let sel = { kind: 'settings' };
 		let dirty = false;
@@ -317,9 +308,7 @@
 			if ( ! f ) {
 				sel = { kind: 'settings' };
 				const s = D.settings;
-				const utm = B.utmEditor( { url: doc.general_url, utm: doc.utm, custom: doc.custom_params, inherit: doc.inherit_campaign, campaignId: doc.campaign_id, urlLabel: 'URL general', onChange: () => { const v = utm.getValue(); const same = v.url === doc.general_url && JSON.stringify( v.utm ) === JSON.stringify( Object.fromEntries( Object.entries( doc.utm || {} ).filter( ( [ , x ] ) => x ) ) ) && JSON.stringify( v.custom ) === JSON.stringify( doc.custom_params || [] ) && v.inherit === doc.inherit_campaign; if ( same ) return; doc.general_url = v.url; doc.utm = v.utm; doc.custom_params = v.custom; doc.inherit_campaign = v.inherit; changed( false ); } } );
-				const camp = B.recordPicker( { module: 'campaigns', name: 'campaign_id', value: doc.campaign_id, label: 'Campaña', emptyLabel: '— Sin campaña —' } );
-				camp.addEventListener( 'change', ( e ) => { if ( e.target.name === 'campaign_id' ) { doc.campaign_id = Number( e.target.value ) || 0; utm.setCampaign( doc.campaign_id ); changed( false ); } } );
+				const utm = B.utmEditor( { url: doc.general_url, utm: doc.utm, custom: doc.custom_params, urlLabel: 'URL general', onChange: () => { const v = utm.getValue(); const same = v.url === doc.general_url && JSON.stringify( v.utm ) === JSON.stringify( Object.fromEntries( Object.entries( doc.utm || {} ).filter( ( [ , x ] ) => x ) ) ) && JSON.stringify( v.custom ) === JSON.stringify( doc.custom_params || [] ); if ( same ) return; doc.general_url = v.url; doc.utm = v.utm; doc.custom_params = v.custom; changed( false ); } } );
 				const client = B.clientPicker( { value: doc.client_id } );
 				client.addEventListener( 'change', ( e ) => { if ( e.target.name === 'client_id' ) { doc.client_id = Number( e.target.value ) || 0; dirty = true; dirtyEl.textContent = 'Cambios sin guardar'; } } );
 				props.append(
@@ -329,7 +318,7 @@
 						textCtl( 'Texto de vista previa (preheader)', doc.preheader, ( v ) => { doc.preheader = v; changed( false ); }, { maxlength: 200 } ),
 						selCtl( 'Estado', doc.status, Object.fromEntries( Object.entries( STATUSES ).map( ( [ k, [ , l ] ] ) => [ k, l ] ) ), ( v ) => { doc.status = v; dirty = true; dirtyEl.textContent = 'Cambios sin guardar'; } ),
 						h( 'div', { class: 'bxc-field' }, h( 'span', { class: 'bxc-label' }, 'Fecha de envío' ), ( () => { const i = h( 'input', { class: 'bxc-input', type: 'date', value: doc.send_date || '' } ); i.onchange = () => { doc.send_date = i.value; dirty = true; dirtyEl.textContent = 'Cambios sin guardar'; }; return i; } )() ),
-						client, camp ),
+						client ),
 					section( 'URL general y UTM', h( 'p', { class: 'bxc-help', style: { marginTop: 0 } }, 'Destino por defecto de imágenes, botones y enlaces sin URL propia.' ), utm ),
 					section( 'Diseño general',
 						numCtl( 'Ancho (px)', s.width, ( v ) => { s.width = v; changed( false ); }, { min: 480, max: 800, step: 10 } ),
@@ -389,19 +378,9 @@
 				const prev = h( 'div', { class: 'bxm-imgprev' } );
 				const showPrev = () => { B.clear( prev ).append( b.src ? h( 'img', { src: b.src, alt: '' } ) : h( 'span', { class: 'bxc-muted bxc-small' }, 'Sin imagen' ) ); };
 				showPrev();
-				const srcIn = h( 'input', { class: 'bxc-input', type: 'url', value: b.asset_id ? '' : b.src, placeholder: 'https://…/imagen.jpg', 'aria-label': 'URL de la imagen' } );
-				srcIn.addEventListener( 'change', () => { b.src = srcIn.value.trim(); b.asset_id = 0; showPrev(); up(); } );
-				const pick = h( 'button', { type: 'button', class: 'bxc-btn bxc-btn--secondary bxc-btn--sm' }, icon( 'image', 14 ), B.moduleActive( 'assets' ) ? 'Elegir de Recursos' : 'Indicar URL' );
-				pick.onclick = async () => {
-					const a = await B.pickAsset( { kind: 'visual', requirePublic: true, title: 'Imagen del emailing' } );
-					if ( ! a ) return;
-					b.src = a.url; b.asset_id = a.asset_id || 0;
-					if ( ! b.alt && a.name ) b.alt = a.name;
-					if ( a.width && a.height ) { b.width = b.width || 0; b.height = b.width ? Math.round( a.height * b.width / a.width ) : 0; }
-					srcIn.value = b.asset_id ? '' : b.src;
-					showPrev(); renderProps(); changed();
-				};
-				props.append( section( 'Imagen', prev, h( 'div', { class: 'bxc-row', style: { gap: '6px', flexWrap: 'wrap' } }, pick, b.asset_id ? h( 'span', { class: 'bxc-badge' }, 'Desde Recursos' ) : null ), h( 'div', { class: 'bxc-field' }, h( 'span', { class: 'bxc-label' }, 'o URL de la imagen' ), srcIn ),
+				const srcIn = h( 'input', { class: 'bxc-input', type: 'url', value: b.src, placeholder: 'https://…/imagen.jpg', 'aria-label': 'URL de la imagen' } );
+				srcIn.addEventListener( 'change', () => { b.src = srcIn.value.trim(); showPrev(); up(); } );
+				props.append( section( 'Imagen', prev, h( 'div', { class: 'bxc-field' }, h( 'span', { class: 'bxc-label' }, 'URL pública de la imagen' ), srcIn ),
 					textCtl( 'Texto alternativo', b.alt, ( v ) => { b.alt = v; changed(); }, { maxlength: 250 } ) ),
 					section( 'Tamaño y posición', numCtl( 'Ancho (px, 0 = ancho de la columna)', b.width, ( v ) => { b.width = v; up(); }, { min: 0, max: 800 } ), numCtl( 'Alto (px, 0 = proporcional)', b.height, ( v ) => { b.height = v; up(); }, { min: 0, max: 2000 } ), alignCtl( b.align, ( v ) => { b.align = v; up(); } ), checkCtl( 'Ancho completo en móvil (responsive)', b.fluid, ( v ) => { b.fluid = v; up(); } ) ),
 					section( 'Enlace', linkCtl( b.link, ( v ) => { b.link = v; up(); }, true ), utmC ), common );
@@ -504,7 +483,7 @@
 		}
 		if ( B.can( 'bxc_emms_delete' ) ) more.push( 'sep', { label: 'Eliminar', icon: 'trash', danger: true, onClick: async () => { if ( ! await B.confirm( { title: 'Eliminar emailing', message: '"' + e.name + '" y su vista pública se eliminarán definitivamente.', confirmLabel: 'Eliminar', danger: true } ) ) return; try { await api( 'emms/items/' + e.id, { method: 'DELETE' } ); B.navigate( 'emms' ); } catch ( x ) { B.errorToast( x ); } } } );
 		actions.push( B.dropdown( { iconName: 'menu', ariaLabel: 'Más acciones', items: more, btnClass: 'bxc-btn bxc-btn--secondary bxc-btn--icon' } ) );
-		el.appendChild( B.pageHead( { title: e.name, subtitle: [ e.subject || 'Sin asunto', e.client_name, e.campaign_name ].filter( Boolean ).join( ' · ' ), breadcrumb: [ { label: 'Emailings', route: 'emms' }, { label: e.name } ], actions } ) );
+		el.appendChild( B.pageHead( { title: e.name, subtitle: [ e.subject || 'Sin asunto', e.client_name ].filter( Boolean ).join( ' · ' ), breadcrumb: [ { label: 'Emailings', route: 'emms' }, { label: e.name } ], actions } ) );
 
 		const frame = h( 'iframe', { class: 'bxm-frame bxm-frame--detail', title: 'Emailing: ' + e.name, sandbox: 'allow-popups allow-popups-to-escape-sandbox' } );
 		api( 'emms/items/' + e.id + '/html' ).then( ( r ) => { frame.srcdoc = r.html; } ).catch( B.errorToast );

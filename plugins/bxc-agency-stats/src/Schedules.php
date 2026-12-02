@@ -187,9 +187,6 @@ final class Schedules {
 	public static function query_for( array $rec ): array {
 		$preset = 'auto' === $rec['preset'] ? self::DEFAULT_PERIOD[ $rec['frequency'] ] ?? 'last_7' : $rec['preset'];
 		$f      = (array) $rec['filters'];
-		if ( ! empty( $rec['campaign_id'] ) ) {
-			$f['campaign_id'] = (int) $rec['campaign_id'];
-		}
 		return Query::normalize( array( 'preset' => $preset, 'compare' => $rec['compare'], 'filters' => $f ) );
 	}
 

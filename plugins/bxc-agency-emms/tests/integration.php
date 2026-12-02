@@ -43,7 +43,6 @@ $row = static fn( array $widths, array $blocks_per_col ) => array(
 	'id'      => 'r' . wp_rand(),
 	'columns' => array_map( static fn( $w, $i ) => array( 'id' => 'c' . wp_rand(), 'width' => $w, 'blocks' => $blocks_per_col[ $i ] ?? array() ), $widths, array_keys( $widths ) ),
 );
-$camp   = rest( 'POST', '/campaigns/items', array(), array( 'name' => "Camp EM $run", 'utm_defaults' => array( 'utm_source' => 'newsletter', 'utm_medium' => 'email', 'utm_campaign' => 'invierno' ) ) )->get_data();
 $design = array(
 	'settings' => array( 'width' => 600, 'font' => 'georgia', 'bg_color' => '#eeeeee' ),
 	'rows'     => array(
@@ -59,7 +58,7 @@ $design = array(
 );
 
 section( '1. Diseño y saneamiento' );
-$r = rest( 'POST', '/emms/items', array(), array( 'name' => "Boletín $run", 'subject' => 'Novedades de invierno', 'preheader' => 'Lo nuevo de la temporada', 'general_url' => 'https://example.com/promo', 'campaign_id' => $camp['id'], 'design' => $design, 'tags' => 'boletin, invierno' ) );
+$r = rest( 'POST', '/emms/items', array(), array( 'name' => "Boletín $run", 'subject' => 'Novedades de invierno', 'preheader' => 'Lo nuevo de la temporada', 'general_url' => 'https://example.com/promo', 'utm' => array( 'utm_source' => 'newsletter', 'utm_medium' => 'email', 'utm_campaign' => 'invierno' ), 'design' => $design, 'tags' => 'boletin, invierno' ) );
 $e = $r->get_data();
 t( 'Crear emailing → 201', 201 === $r->get_status(), wp_json_encode( $e ) );
 $D = $e['design'];
@@ -80,7 +79,7 @@ t( 'Etiquetas guardadas', array( 'boletin', 'invierno' ) === $e['tags'] );
 section( '2. URL general, UTM y enlaces' );
 $q = array();
 parse_str( (string) wp_parse_url( $e['final_url'], PHP_URL_QUERY ), $q );
-t( 'URL general hereda UTM de la campaña', 'newsletter' === ( $q['utm_source'] ?? '' ) && 'invierno' === ( $q['utm_campaign'] ?? '' ), $e['final_url'] );
+t( 'URL general con UTM propias', 'newsletter' === ( $q['utm_source'] ?? '' ) && 'invierno' === ( $q['utm_campaign'] ?? '' ), $e['final_url'] );
 $html = bxc_core_service( 'emms.service' )->html( $e['id'] );
 t( 'HTML generado y guardado en el registro', is_string( $html ) && str_contains( $html, 'Novedades de invierno' ) && get_post( $e['id'] )->post_content === $html );
 t( 'Enlace de texto vacío → URL general con UTM', str_contains( $html, 'href="' . esc_attr( $e['final_url'] ) . '"' ) );
@@ -152,49 +151,11 @@ rest( 'PUT', '/emms/items/' . $e['id'], array(), array( 'design' => $d2 ) );
 $thumb2 = (int) get_post_meta( $e['id'], '_bxc_emms_thumb', true );
 t( 'Cambio de diseño regenera la miniatura y elimina la anterior', $thumb2 > 0 && $thumb2 !== $thumb_id && ! bxc_core_service( 'media' )->get( $thumb_id ) );
 
-section( '6. Imágenes de la biblioteca (ASSETS)' );
-if ( bxc_core()->modules()->is_active( 'assets' ) ) {
-	$as   = bxc_core_service( 'assets.service' );
-	$pub  = $as->import_contents( $mkpng( 600, 300, array( 200, 30, 30 ) ), "banner-$run.png", array( 'shared' => true ) );
-	$priv = $as->import_contents( $mkpng( 100, 100, array( 0, 0, 0 ) ), "privada-$run.png", array( 'shared' => false ) );
-	$da   = $design;
-	$da['rows'][1]['columns'][0]['blocks'][0] = array( 'id' => 'ia', 'type' => 'image', 'asset_id' => $pub, 'alt' => 'Banner' );
-	$da['rows'][1]['columns'][1]['blocks'][]  = array( 'id' => 'ib', 'type' => 'image', 'asset_id' => $priv, 'alt' => 'Privada' );
-	$ea   = rest( 'POST', '/emms/items', array(), array( 'name' => "Con recursos $run", 'subject' => 's', 'preheader' => 'p', 'general_url' => 'https://example.com', 'design' => $da ) )->get_data();
-	$ha   = bxc_core_service( 'emms.service' )->html( $ea['id'] );
-	t( 'Imagen de ASSETS usa su URL pública absoluta', str_contains( $ha, 'src="' . esc_attr( $as->get( $pub )['url'] ) . '"' ) );
-	t( 'Imagen no compartida → advertencia', str_contains( implode( ' ', $ea['validation']['warnings'] ), 'no está compartida' ), wp_json_encode( $ea['validation']['warnings'] ) );
-	$usage = rest( 'GET', '/assets/items/' . $pub . '/usage' )->get_data();
-	t( 'ASSETS registra el uso por el emailing', in_array( 'emms', array_column( (array) ( $usage['usage'] ?? array() ), 'module' ), true ), wp_json_encode( $usage ) );
-	$zr = rest( 'GET', '/emms/items/' . $ea['id'] . '/zip' );
-	$zf = wp_tempnam( 'e.zip' );
-	file_put_contents( $zf, $zr->get_data() );
-	$za    = new ZipArchive();
-	$names = array();
-	if ( true === $za->open( $zf ) ) {
-		for ( $i = 0; $i < $za->numFiles; $i++ ) {
-			$names[] = $za->getNameIndex( $i );
-		}
-	}
-	$slug = sanitize_title( "Con recursos $run" );
-	t( 'ZIP: index.html, index-online.html, LEEME e imágenes', in_array( "$slug/index.html", $names, true ) && in_array( "$slug/index-online.html", $names, true ) && in_array( "$slug/LEEME.txt", $names, true ) && in_array( "$slug/images/privada-" . strtolower( $run ) . ".png", $names, true ) && 2 === count( preg_grep( '#^' . preg_quote( $slug, '#' ) . '/images/[a-z0-9_-]+\.png$#', $names ) ), wp_json_encode( $names ) );
-	t( 'ZIP sin recorridos de directorio', 0 === count( array_filter( $names, static fn( $n ) => str_contains( $n, '..' ) || str_starts_with( $n, '/' ) ) ) );
-	$local = (string) $za->getFromName( "$slug/index.html" );
-	t( 'index.html usa rutas locales images/…', (bool) preg_match( '#src="images/[a-z0-9_-]+\.png"#', $local ) && ! str_contains( $local, $as->get( $pub )['url'] ) );
-	t( 'index-online.html conserva URLs absolutas', str_contains( (string) $za->getFromName( "$slug/index-online.html" ), $as->get( $pub )['url'] ) );
-	t( 'Imágenes del ZIP legibles', false !== getimagesizefromstring( (string) $za->getFromName( array_values( preg_grep( '#/images/#', $names ) )[0] ) ) );
-	$za->close();
-	wp_delete_file( $zf );
-	$e3 = rest( 'POST', '/emms/items', array(), array( 'name' => "Miniatura local $run", 'design' => array( 'rows' => array( $row( array( 100 ), array( array( array( 'type' => 'image', 'asset_id' => $pub, 'alt' => 'b', 'padding' => array( 0, 0, 0, 0 ) ) ) ) ) ) ) ) )->get_data();
-	$tp = bxc_core_service( 'emms.service' )->thumbnail( $e3['id'] );
-	$ti = imagecreatefromstring( $tp['content'] );
-	$px = imagecolorsforindex( $ti, imagecolorat( $ti, 160, 40 ) );
-	t( 'Miniatura dibuja la imagen local de la biblioteca', $px['red'] > 150 && $px['green'] < 80, wp_json_encode( $px ) );
-	rest( 'DELETE', '/emms/items/' . $ea['id'] );
-	t( 'Eliminar emailing libera el uso del recurso', array() === $as->used_by( 'emms', (int) $ea['id'] ) );
-} else {
-	echo "  (ASSETS inactivo: sección omitida)\n";
-}
+section( '6. Imágenes por URL pública' );
+$ha = bxc_core_service( 'emms.service' )->html( $e['id'] );
+t( 'Imagen con URL externa conserva su src', str_contains( $ha, 'src="https://cdn.example.com/foto.jpg"' ) );
+t( 'El bloque de imagen ya no guarda asset_id', ! array_key_exists( 'asset_id', $D['rows'][1]['columns'][0]['blocks'][0] ) );
+t( 'Sin referencias a ASSETS en el motor', ! str_contains( (string) file_get_contents( dirname( __DIR__ ) . '/src/Engine.php' ), 'assets.service' ) );
 
 section( '7. Exportación HTML' );
 $hr = rest( 'GET', '/emms/items/' . $e['id'] . '/html' );

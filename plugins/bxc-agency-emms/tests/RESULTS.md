@@ -1,14 +1,14 @@
-# Resultado de pruebas — bxc-agency-emms 1.0.0
+# Resultado de pruebas — bxc-agency-emms 1.1.0
 
-- Fecha: 2026-11-29
-- Entorno: WordPress 6.8.3 · PHP 8.3.6 · MariaDB 10.11.14 · instalación limpia
-- Instalación: Core 1.0.0 desde ZIP → actualización a 1.1.0 desde ZIP → 7 módulos desde ZIP (`wp plugin install … --activate`)
+- Fecha: 2026-12-01
+- Entorno: WordPress 6.4.3 · PHP 8.3.6 · MariaDB 10.11.14 · entorno de pruebas aislado con dos sitios: A (Core 1.5.0 + todos los módulos) y B (STATS 2.2.0 sin Core, accesible por HTTP en 127.0.0.1:8082)
 - Ejecutado dos veces seguidas sobre la misma base (idempotencia): resultados idénticos.
+
+## Integración (sitio A)
 - Comando: `wp eval-file wp-content/plugins/bxc-agency-emms/tests/integration.php`
-- **Resultado: 81 correctas, 0 fallidas** (2.ª ejecución: 81 correctas, 0 fallidas)
+- **Resultado: 74 correctas, 0 fallidas** (2.ª ejecución: 74 correctas, 0 fallidas)
 
 ```
-
 1. Diseño y saneamiento
   ✓ Crear emailing → 201
   ✓ Ajustes por defecto completados
@@ -22,7 +22,7 @@
   ✓ Etiquetas guardadas
 
 2. URL general, UTM y enlaces
-  ✓ URL general hereda UTM de la campaña
+  ✓ URL general con UTM propias
   ✓ HTML generado y guardado en el registro
   ✓ Enlace de texto vacío → URL general con UTM
   ✓ Enlace propio recibe UTM y conserva sus parámetros
@@ -68,17 +68,10 @@
   ✓ Cambio sin diseño no regenera la miniatura
   ✓ Cambio de diseño regenera la miniatura y elimina la anterior
 
-6. Imágenes de la biblioteca (ASSETS)
-  ✓ Imagen de ASSETS usa su URL pública absoluta
-  ✓ Imagen no compartida → advertencia
-  ✓ ASSETS registra el uso por el emailing
-  ✓ ZIP: index.html, index-online.html, LEEME e imágenes
-  ✓ ZIP sin recorridos de directorio
-  ✓ index.html usa rutas locales images/…
-  ✓ index-online.html conserva URLs absolutas
-  ✓ Imágenes del ZIP legibles
-  ✓ Miniatura dibuja la imagen local de la biblioteca
-  ✓ Eliminar emailing libera el uso del recurso
+6. Imágenes por URL pública
+  ✓ Imagen con URL externa conserva su src
+  ✓ El bloque de imagen ya no guarda asset_id
+  ✓ Sin referencias a ASSETS en el motor
 
 7. Exportación HTML
   ✓ HTML para la ficha (JSON)
@@ -108,5 +101,5 @@
   ✓ Eliminar (admin) → 200
   ✓ Eliminar borra la miniatura derivada
 
-Resultado: 81 correctas, 0 fallidas
+Resultado: 74 correctas, 0 fallidas
 ```

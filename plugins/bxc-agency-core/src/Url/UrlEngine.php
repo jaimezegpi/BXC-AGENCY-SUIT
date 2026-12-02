@@ -130,24 +130,18 @@ final class UrlEngine implements UrlContract {
 	}
 
 	/**
-	 * Compone la URL final para un módulo: UTM heredadas de la campaña (si se pide y CAMPAIGNS está activo),
-	 * sobrescritas por las propias no vacías, más parámetros personalizados.
+	 * Compone la URL final para un módulo: UTM propias no vacías más parámetros personalizados.
 	 * @param array<string,string> $utm
 	 * @param list<array{key:string,value:string}> $custom
 	 * @return array{url:string,params:array,warnings:array,inherited:array<string,string>,effective:array<string,string>}|\WP_Error
 	 */
-	public function compose( string $url, array $utm, array $custom = array(), int $campaign_id = 0, bool $inherit = true ): array|\WP_Error {
-		$inherited = array();
-		if ( $inherit && $campaign_id && function_exists( 'bxc_core' ) && bxc_core()->modules()->is_active( 'campaigns' ) ) {
-			$inherited = array_intersect_key( (array) bxc_core_service( 'campaigns.service' )->utm_defaults( $campaign_id ), array_flip( self::UTM_KEYS ) );
-		}
-		$own       = array_filter( array_intersect_key( $utm, array_flip( self::UTM_KEYS ) ), static fn( $v ) => '' !== trim( (string) $v ) );
-		$effective = array_merge( $inherited, $own );
+	public function compose( string $url, array $utm, array $custom = array() ): array|\WP_Error {
+		$effective = array_filter( array_intersect_key( $utm, array_flip( self::UTM_KEYS ) ), static fn( $v ) => '' !== trim( (string) $v ) );
 		$res       = $this->build( $url, $effective + array( 'custom' => $custom ) );
 		if ( is_wp_error( $res ) ) {
 			return $res;
 		}
-		$res['inherited'] = array_diff_key( $inherited, $own );
+		$res['inherited'] = array(); // Compatibilidad: la herencia de campaña se retiró en 1.5.0.
 		$res['effective'] = $effective;
 		return $res;
 	}

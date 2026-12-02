@@ -147,9 +147,6 @@ td.url { font-size: 8pt; word-break: break-all; }
 		if ( ! empty( $this->s['client']['name'] ) ) {
 			$r['Cliente'] = $this->s['client']['name'];
 		}
-		if ( ! empty( $this->s['campaign']['name'] ) ) {
-			$r['Campaña'] = $this->s['campaign']['name'];
-		}
 		$r['Período'] = $per['label'];
 		if ( $per['compare'] ) {
 			$r['Comparado con'] = Format::value( $per['prev_from'], 'date' ) . ' – ' . Format::value( $per['prev_to'], 'date' );
@@ -249,7 +246,7 @@ td.url { font-size: 8pt; word-break: break-all; }
 				}
 				return $this->wrap( $s, '<div class="rich">' . Sections::kses( (string) $s['content'] ) . '</div>', $n );
 			case 'image':
-				$src = $this->images[ (int) $s['asset_id'] ] ?? '';
+				$src = $this->images[ (int) $s['media_id'] ] ?? '';
 				if ( ! $src ) {
 					return $this->wrap( $s, '<div class="note na">Imagen no disponible (recurso eliminado, sin permiso o formato no compatible).</div>', $n );
 				}

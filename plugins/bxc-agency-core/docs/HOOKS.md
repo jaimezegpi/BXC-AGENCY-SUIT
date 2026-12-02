@@ -23,11 +23,11 @@
 | `bxc_qr_allow_local_upload` · `bxc_qrcard_allow_local_upload` · `bxc_tasks_allow_local_upload` | Permitir archivos locales (no subidos por HTTP) en pruebas/CLI |
 
 ## Eventos de registros (1.1.0)
-Cada `RecordType` emite `{prefijo}.created`, `{prefijo}.updated` (con `fields` modificados; archivar = cambio de `status`) y `{prefijo}.deleted`. Hook WordPress: `bxc_event_{prefijo}_{acción}`. Prefijos: `campaign`, `asset`, `url`, `qr`, `qrcard`, `emms`. TASKS emite `task.created`, `task.updated`, `task.completed`, `task.deleted`, `task.commented`.
+Cada `RecordType` emite `{prefijo}.created`, `{prefijo}.updated` (con `fields` modificados; archivar = cambio de `status`) y `{prefijo}.deleted`. Hook WordPress: `bxc_event_{prefijo}_{acción}`. Prefijos: `url`, `qr`, `qrcard`, `emms`, `monitor`, `report`, `dlsite`.
 Integraciones activas: `url.updated` → QR vinculados se regeneran y avisan al autor; `url.deleted` → QR vinculados pasan a URL directa; `client.deleted` → registros desvinculados.
 
 ## Eventos documentados
-`client.created`, `client.updated`, `client.archived`, `client.deleted`, `relation.created`, `relation.deleted`, `media.created`, `media.deleted`, `notification.created`, `campaign.created`, `campaign.finished`, `emailing.created`, `qr.created`, `url.created`, `qrcard.created`, `monitor.down`, `monitor.recovered`, `report.created`, `report.generated`, `task.created`, `task.completed`, `asset.created`.
+`client.created`, `client.updated`, `client.archived`, `client.deleted`, `relation.created`, `relation.deleted`, `media.created`, `media.deleted`, `notification.created`, `emailing.created`, `qr.created`, `url.created`, `qrcard.created`, `monitor.down`, `monitor.recovered`, `report.created`, `report.generated`. (Desde 1.5.0 se retiraron `campaign.*`, `task.*` y `asset.created` junto con sus módulos.)
 
 STATS (2.0.0) emite `stats.conversion` (`key, name, value, channel, utm_source, utm_campaign, path`), `stats.lead.created` (`id, form, source, channel, utm_campaign`; sin datos personales), `stats.lead.updated`, `stats.report.sent` / `stats.report.failed` (`id, delivery_id, status, recipients, trigger`) y `stats.anomaly` (`day, sessions, baseline, delta`). Acción `bxc_stats_track( $clave, $opciones )` para registrar eventos desde PHP. Desde 2.1.0 STATS funciona también sin el Core y emite entonces los mismos hooks `bxc_event_*` / `bxc_event` (mismo nombre y datos).
 

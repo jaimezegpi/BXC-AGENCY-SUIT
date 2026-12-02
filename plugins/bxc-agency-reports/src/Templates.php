@@ -38,16 +38,15 @@ final class Templates {
 		$summary = array( 'type' => 'summary', 'title' => 'Resumen ejecutivo' );
 		$concl   = array( 'type' => 'conclusions', 'title' => 'Conclusiones y próximos pasos', 'content' => '' );
 		$map     = array(
-			'executive'    => array( $summary, self::data( 'dataviewer.traffic', 'kpis' ), self::data( 'dataviewer.forms', 'kpis' ), self::data( 'timeup.availability', 'kpis' ), self::data( 'tasks.progress', 'kpis' ), self::data( 'campaigns.list', 'table' ), $concl ),
-			'campaign'     => array( $summary, self::data( 'campaigns.overview' ), self::data( 'dataviewer.sources' ), self::data( 'emms.summary' ), self::data( 'qr.summary', 'kpis' ), self::data( 'url.summary' ), self::data( 'dataviewer.forms' ), self::data( 'tasks.progress', 'kpis' ), $concl ),
+			'executive'    => array( $summary, self::data( 'dataviewer.traffic', 'kpis' ), self::data( 'dataviewer.forms', 'kpis' ), self::data( 'timeup.availability', 'kpis' ), self::data( 'dataviewer.sources', 'table' ), $concl ),
+			'campaign'     => array( $summary, self::data( 'dataviewer.sources' ), self::data( 'emms.summary' ), self::data( 'qr.summary', 'kpis' ), self::data( 'url.summary' ), self::data( 'dataviewer.forms' ), $concl ),
 			'email'        => array( $summary, self::data( 'emms.summary' ), self::data( 'dataviewer.sources', 'table' ), $concl ),
 			'qr'           => array( $summary, self::data( 'qr.summary' ), self::data( 'dataviewer.sources', 'table' ), $concl ),
 			'traffic'      => array( $summary, self::data( 'dataviewer.traffic' ), self::data( 'dataviewer.sources' ), $concl ),
 			'conversions'  => array( $summary, self::data( 'dataviewer.forms' ), self::data( 'dataviewer.sources', 'table' ), self::data( 'dataviewer.traffic', 'kpis' ), $concl ),
 			'forms'        => array( $summary, self::data( 'dataviewer.forms' ), $concl ),
-			'monitoring'   => array( $summary, self::data( 'timeup.availability' ), self::data( 'timeup.incidents' ), self::data( 'dataviewer.activity', 'kpis' ), $concl ),
+			'monitoring'   => array( $summary, self::data( 'timeup.availability' ), self::data( 'timeup.incidents' ), $concl ),
 			'availability' => array( $summary, self::data( 'timeup.availability' ), $concl ),
-			'activity'     => array( $summary, self::data( 'dataviewer.activity' ), self::data( 'tasks.progress' ), $concl ),
 			'custom'       => array( $summary, array( 'type' => 'text', 'title' => 'Introducción', 'content' => '' ), $concl ),
 		);
 		return $map[ $type ] ?? $map['custom'];
@@ -55,7 +54,7 @@ final class Templates {
 
 	/** Diseño recomendado por tipo. */
 	public static function default_design( string $type ): string {
-		return array( 'monitoring' => 'monitoring', 'availability' => 'monitoring', 'activity' => 'technical', 'email' => 'marketing', 'qr' => 'marketing', 'campaign' => 'marketing' )[ $type ] ?? 'executive';
+		return array( 'monitoring' => 'monitoring', 'availability' => 'monitoring', 'email' => 'marketing', 'qr' => 'marketing', 'campaign' => 'marketing' )[ $type ] ?? 'executive';
 	}
 
 	/* ------------------------------------------------------------ Plantillas personalizadas */

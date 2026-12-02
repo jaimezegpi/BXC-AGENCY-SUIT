@@ -1,27 +1,25 @@
-# Resultado de pruebas — bxc-agency-url 1.0.0
+# Resultado de pruebas — bxc-agency-url 1.1.0
 
-- Fecha: 2026-11-29
-- Entorno: WordPress 6.8.3 · PHP 8.3.6 · MariaDB 10.11.14 · instalación limpia
-- Instalación: Core 1.0.0 desde ZIP → actualización a 1.1.0 desde ZIP → 7 módulos desde ZIP (`wp plugin install … --activate`)
+- Fecha: 2026-12-01
+- Entorno: WordPress 6.4.3 · PHP 8.3.6 · MariaDB 10.11.14 · entorno de pruebas aislado con dos sitios: A (Core 1.5.0 + todos los módulos) y B (STATS 2.2.0 sin Core, accesible por HTTP en 127.0.0.1:8082)
 - Ejecutado dos veces seguidas sobre la misma base (idempotencia): resultados idénticos.
+
+## Integración (sitio A)
 - Comando: `wp eval-file wp-content/plugins/bxc-agency-url/tests/integration.php`
-- **Resultado: 40 correctas, 0 fallidas** (2.ª ejecución: 40 correctas, 0 fallidas)
+- **Resultado: 38 correctas, 0 fallidas** (2.ª ejecución: 38 correctas, 0 fallidas)
 
 ```
-
-1. Composición y herencia de campaña
-  ✓ Campaña creada con UTM por defecto
+1. Composición de UTM
   ✓ Crear URL → 201
-  ✓ Hereda utm_source de la campaña
-  ✓ UTM propia sobrescribe la heredada
+  ✓ utm_source propio normalizado
+  ✓ utm_medium propio
   ✓ Valores UTM normalizados
   ✓ Conserva parámetros existentes
   ✓ Parámetro personalizado incluido
   ✓ Clave personalizada utm_ descartada
   ✓ Estado inicial sin verificar
   ✓ Etiquetas guardadas
-  ✓ Sin herencia: no aplica UTM de campaña
-  ✓ Vista previa /utm/compose informa heredadas
+  ✓ Vista previa /utm/compose sin herencia de campaña
 
 2. Validación
   ✓ Rechaza URL «javascript:alert(1)» → 400
@@ -48,7 +46,7 @@
   ✓ Duplicar → 201 y sin verificación
   ✓ Historial registra verificación y cambio de URL
   ✓ Servicio url.service → final_url
-  ✓ Asociada a la campaña
+  ✓ Sin campo de campaña en el registro
 
 5. Permisos
   ✓ Sin acceso: listar → 403
@@ -59,5 +57,5 @@
   ✓ Eliminar (admin) → 200
   ✓ Resumen del módulo
 
-Resultado: 40 correctas, 0 fallidas
+Resultado: 38 correctas, 0 fallidas
 ```

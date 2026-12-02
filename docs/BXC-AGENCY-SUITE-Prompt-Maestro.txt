@@ -1,5 +1,5 @@
 BXC AGENCY SUITE PROMPT MAESTRO INTEGRAL PARA DESARROLLO EN WORDPRESS
-Versión consolidada: Core + 11 aplicaciones + plugin cliente DATA-LINK
+Versión consolidada: Core + 8 aplicaciones (STATS también en sitios de clientes)
 
 ====================================================================== 1.
 OBJETIVO GENERAL
@@ -31,15 +31,18 @@ compatible con instalaciones WordPress modernas.
 PLUGIN CENTRAL OBLIGATORIO - BXC-AGENCY-CORE
 
 APLICACIONES: 1. BXC-AGENCY-EMMS 2. BXC-AGENCY-QR 3. BXC-AGENCY-URL 4.
-BXC-AGENCY-QR-CARD 5. BXC-AGENCY-TIMEUP 6. BXC-AGENCY-DATA-VIEWER 7.
-BXC-AGENCY-ASSETS 8. BXC-AGENCY-TASKS 9. BXC-AGENCY-REPORTS 10.
-BXC-AGENCY-CAMPAIGNS
+BXC-AGENCY-QR-CARD 5. BXC-AGENCY-TIMEUP 6. BXC-AGENCY-STATS 7.
+BXC-AGENCY-DATA-VIEWER 8. BXC-AGENCY-REPORTS
 
 PLUGIN INSTALABLE EN LOS SITIOS WORDPRESS DE LOS CLIENTES: -
-BXC-AGENCY-DATA-LINK
+BXC-AGENCY-STATS (funciona sin el Core; se conecta a DATA-VIEWER)
 
-El ecosistema estará compuesto por un Core central y diez aplicaciones
-de agencia, además del plugin cliente DATA-LINK.
+El ecosistema estará compuesto por un Core central y ocho aplicaciones
+de agencia. STATS se instala además en cada sitio de cliente.
+
+Retirados de la suite (paso 6): CAMPAIGNS, TASKS, ASSETS y DATA-LINK. Las
+campañas se expresan con parámetros UTM en cada pieza y se miden en
+STATS; las imágenes se gestionan por URL o subida en cada módulo.
 
 Cada aplicación debe poder instalarse, actualizarse, activarse y
 desactivarse independientemente.
@@ -132,8 +135,8 @@ Utilizar un CPT central para la administración de clientes y relaciones
 estructuradas mediante identificadores.
 
 Cada cliente tendrá una ficha central donde consultar sus recursos
-asociados: campañas, EMMS, QR, URL, QR Cards, monitoreos, tareas,
-activos e informes.
+asociados: EMMS, QR, URL, QR Cards, monitoreos, sitios conectados e
+informes.
 
 3.4. URL & UTM ENGINE
 
@@ -165,7 +168,7 @@ funcionamiento comercial del destino.
 
 Crear un sistema común para: - Administrar archivos generados. -
 Gestionar imágenes. - Crear miniaturas. - Optimizar imágenes. -
-Descargar archivos. - Asociar recursos con clientes, campañas y
+Descargar archivos. - Asociar archivos con clientes y
 aplicaciones.
 
 Evitar cargar archivos originales de gran tamaño cuando solamente se
@@ -230,9 +233,7 @@ tema.
 
 Agrupar la navegación:
 
-MARKETING Y GENERACIÓN - EMMS. - QR. - URL. - QR-CARD. - CAMPAIGNS.
-
-GESTIÓN Y PRODUCTIVIDAD - ASSETS. - TASKS.
+MARKETING Y GENERACIÓN - STATS. - EMMS. - QR. - URL. - QR-CARD.
 
 MONITOREO Y ANALÍTICA - TIMEUP. - DATA-VIEWER. - REPORTS.
 
@@ -270,8 +271,7 @@ marketing.
 
 Los emailings deben administrarse mediante un CPT propio.
 
-Cada emailing debe tener: - Nombre. - Cliente asociado. - Campaña
-asociada opcional. - Fecha. - Estado. - Miniatura. - URL de
+Cada emailing debe tener: - Nombre. - Cliente asociado. - Fecha. - Estado. - Miniatura. - URL de
 visualización. - Configuración. - Código HTML generado.
 
 5.1. EDITOR VISUAL
@@ -286,7 +286,7 @@ enlaces. 8. Configurar márgenes. 9. Configurar alineaciones. 10.
 Configurar colores y fondos. 11. Duplicar elementos. 12. Eliminar
 elementos. 13. Reordenar filas y columnas.
 
-Las imágenes deben permitir: - URL o selección desde biblioteca. -
+Las imágenes deben permitir: - URL o subida al módulo. -
 Ancho. - Alto. - Texto alternativo. - Enlace de destino. - Alineación. -
 Comportamiento responsive.
 
@@ -320,7 +320,7 @@ Si una imagen o enlace no tiene URL particular, utilizar la URL general.
 
 Cada elemento podrá sobrescribirla con su propio destino.
 
-Integrar URL & UTM Engine. Permitir heredar parámetros de campaña.
+Integrar URL & UTM Engine.
 
 5.4. PUBLICACIÓN Y EXPORTACIÓN
 
@@ -343,7 +343,7 @@ vulnerabilidades de ZIP.
 
 Administrar cada QR mediante un CPT propio.
 
-Cada registro debe incluir: - Nombre. - Cliente. - Campaña opcional. -
+Cada registro debe incluir: - Nombre. - Cliente. -
 URL de destino. - UTM. - Estilo. - Color. - Fondo. - Tamaño. - Nivel de
 corrección. - Formato de exportación. - Fecha.
 
@@ -369,7 +369,7 @@ obligatoriamente de servicios externos.
 
 Administrar cada URL mediante un CPT propio.
 
-Campos: - Nombre. - Cliente. - Campaña opcional. - URL original. -
+Campos: - Nombre. - Cliente. - URL original. -
 Parámetros UTM. - Parámetros personalizados. - URL resultante. - Fecha.
 
 Interfaz: - Constructor de parámetros. - Vista previa automática. -
@@ -483,298 +483,85 @@ Evitar alertas repetitivas por el mismo incidente.
 Incorporar detección de recuperación y notificación de normalización.
 
 ======================================================================
-10. BXC-AGENCY-DATA-LINK PLUGIN CLIENTE PARA SITIOS WORDPRESS EXTERNOS
+10. BXC-AGENCY-STATS MÉTRICAS DEL SITIO (TAMBIÉN EN SITIOS DE CLIENTES)
 ======================================================================
 
-Desarrollar un plugin independiente que se instalará en cada sitio web
-administrado por la agencia.
+Plugin de analítica propia que funciona solo (sin el Core, PHP 7.4+) o
+integrado como módulo de la suite. Se instala en el sitio de la agencia y
+en cada sitio WordPress de cliente. Sustituye al antiguo DATA-LINK.
 
-Su función será recopilar y entregar información a
-BXC-AGENCY-DATA-VIEWER.
+10.1. MEDICIÓN
 
-No debe interferir con el funcionamiento normal de WordPress ni de
-Contact Form 7.
+Medición propia ligera, sin depender de Google Analytics: - Sesiones. -
+Visitantes. - Páginas vistas. - Interacción. - Rebote. - Canales. -
+Fuentes y medios. - Campañas UTM. - Páginas. - Audiencia. - Eventos
+configurables. - Conversiones. - Embudos. - Tiempo real. - Mapa de
+calor. - Registros.
 
-10.1. CAPTURA DE CONTACT FORM 7
+Excluir bots conocidos y evitar duplicaciones. Diferenciar visitas,
+sesiones y páginas vistas. Sin datos personales en visitas ni sesiones.
 
-Integrarse mediante hooks oficiales de Contact Form 7.
+10.2. LEADS
 
-Registrar los envíos exitosos sin modificar el flujo de envío.
+Capturar envíos de formularios (Contact Form 7 y otros) mediante sus
+hooks oficiales, sin modificar el flujo de envío. Datos personales
+opcionales, cifrados y con retención configurable.
 
-Capturar, cuando esté permitido: - Fecha. - Formulario. - Identificador
-del formulario. - Campaña. - Referente. - URL de origen. - UTM. - Estado
-del envío.
+10.3. INFORMES Y ENVÍOS
 
-Los últimos registros del mes deben estar disponibles para consulta.
+Informes a medida (CSV, Excel, PDF con la suite) y envíos programados por
+correo.
 
-Implementar minimización de datos.
+10.4. CONEXIÓN CON DATA-VIEWER
 
-No almacenar contraseñas, datos de pago ni información sensible
-innecesaria.
+Cada sitio genera su propia clave de conexión (se muestra una sola vez),
+con identificador único del sitio.
 
-Los últimos diez registros podrán incluir información adicional
-autorizada, con protección de datos personales.
+Implementar: - Autenticación HMAC por petición. - Timestamp. - Nonce de
+un solo uso. - Protección contra replay. - Respuestas firmadas. -
+Rotación y revocación de la clave. - Limitación de solicitudes y bloqueo
+tras fallos. - IP autorizadas opcionales. - Registro del último acceso.
 
-10.2. MÉTRICAS DEL SITIO
-
-Incorporar métricas de: - Visitas. - Sesiones. - Páginas vistas. -
-Páginas más consultadas. - Referentes. - Campañas. - Accesos por día. -
-Evolución mensual.
-
-Implementar medición propia ligera, sin depender obligatoriamente de
-Google Analytics.
-
-Diferenciar visitas, sesiones y páginas vistas.
-
-Incorporar exclusión de bots conocidos y evitar duplicaciones evidentes.
-
-10.3. ACTIVIDAD ADMINISTRATIVA
-
-Registrar: - Inicios de sesión. - Cierres de sesión. - Accesos
-administrativos. - Cambios importantes. - Modificaciones de contenido. -
-Instalaciones y actualizaciones de plugins. - Cambios de configuración
-relevantes.
-
-No registrar contraseñas, tokens ni información de autenticación.
-
-10.4. SEGURIDAD DE CONEXIÓN
-
-Cada instalación debe disponer de una KEYPASS independiente.
-
-La comunicación debe realizarse mediante HTTPS y autenticación
-criptográfica.
-
-Implementar: - Claves independientes por instalación. - Identificador
-único del sitio. - Autenticación HMAC. - Timestamp. - Nonce de un solo
-uso. - Protección contra replay. - Rotación de credenciales. -
-Revocación de acceso. - Limitación de solicitudes. - Registro de
-conexiones.
-
-La KEYPASS no debe transmitirse en texto plano en cada petición.
-
-La información debe entregarse únicamente a un BXC-AGENCY-DATA-VIEWER
-autorizado.
-
-El plugin debe ofrecer endpoint REST versionado para consulta de
-informes.
-
-No exponer públicamente los datos recopilados.
+La clave nunca viaja en texto plano. Solo se exponen operaciones de
+lectura de una lista blanca, ejecutadas con los permisos del usuario que
+generó la clave. Los leads solo se comparten si el sitio lo autoriza.
 
 ======================================================================
-11. BXC-AGENCY-DATA-VIEWER CENTRO DE ANÁLISIS DE DATOS DE CLIENTES
+11. BXC-AGENCY-DATA-VIEWER VISOR DE STATS DE LOS SITIOS DE CLIENTES
 ======================================================================
 
-Desarrollar un dashboard que permita conectar múltiples instalaciones de
-BXC-AGENCY-DATA-LINK.
+Dashboard que conecta múltiples sitios con BXC-AGENCY-STATS (y el STATS
+del propio sitio de la agencia) y muestra, en solo lectura, todo lo que
+STATS maneja.
 
-Cada instalación debe configurarse individualmente.
+Datos de conexión: - Nombre del sitio. - Origen (remoto o local). - URL.
+- UID del sitio. - Clave de conexión protegida. - Cliente. - Estado. -
+Última comprobación.
 
-Datos de conexión: - Nombre del cliente. - Nombre del sitio. - URL. -
-Identificador de instalación. - KEYPASS o credencial equivalente
-protegida. - Estado de conexión. - Última sincronización.
-
-Permitir: - Agregar instalaciones. - Editar conexiones. - Probar
-conexión. - Revocar credenciales. - Sincronizar. - Consultar informes. -
-Desactivar instalaciones.
+Permitir: - Agregar sitios. - Editar conexiones. - Probar conexión. -
+Comprobar. - Revocar credenciales. - Desactivar o archivar.
 
 11.1. DASHBOARD GENERAL
 
-Mostrar: - Total de sitios. - Sitios conectados. - Sitios
-desconectados. - Total de registros recibidos. - Total de visitas. -
-Campañas activas. - Formularios recibidos. - Alertas. - Últimas
-sincronizaciones.
+Mostrar: - Total de sitios. - Sitios conectados y con incidencias. -
+Sesiones, visitantes, conversiones y leads de los últimos 30 días. -
+Alertas. - Resumen y tendencia por sitio.
 
-11.2. INFORMES INDIVIDUALES
+11.2. INTERFAZ DE STATS POR SITIO
 
-FORMULARIOS Y CONVERSIONES: - Total de registros. - Registros por
-campaña. - Registros por referente. - Registros por día. - Distribución
-de formularios. - Últimos diez registros.
+Reutilizar la interfaz de STATS sobre un proxy de solo lectura: resumen,
+adquisición, comportamiento, audiencia, eventos, embudos, tiempo real,
+registros, informes, envíos programados y leads (solo con permiso de
+datos personales y si el sitio los comparte). Sin ajustes ni ediciones.
 
-TRÁFICO: - Visitas. - Sesiones. - Páginas vistas. - Páginas más
-consultadas. - Referentes. - Campañas. - Evolución diaria. - Comparación
-con períodos anteriores cuando existan datos.
+11.3. CONSULTA Y DISPONIBILIDAD
 
-ACTIVIDAD ADMINISTRATIVA: - Usuarios administradores activos. - Inicios
-de sesión. - Modificaciones relevantes. - Actividad reciente.
-
-Incorporar gráficos, tablas y tarjetas estadísticas.
-
-La información debe filtrarse por fechas y períodos.
-
-11.3. SINCRONIZACIÓN
-
-Implementar: - Sincronización automática. - Sincronización manual. -
-Control de última sincronización. - Manejo de errores. - Reintentos. -
-Detección de datos duplicados. - Caché local. - Historial de
-sincronización.
-
-Los informes deben poder visualizarse sin consultar todos los sitios en
-tiempo real.
-
-La desconexión de un sitio no debe impedir visualizar sus últimos datos
-sincronizados.
+Consultas en vivo con caché corta por sitio. Comprobación periódica,
+avisos de fallo y de restablecimiento. Un sitio caído no debe afectar a
+los demás.
 
 ======================================================================
-12. BXC-AGENCY-ASSETS BIBLIOTECA CENTRAL DE RECURSOS DIGITALES
-======================================================================
-
-Desarrollar una biblioteca centralizada de archivos y recursos para toda
-la agencia.
-
-Su objetivo es evitar que cada aplicación tenga que administrar sus
-propias imágenes, documentos y archivos.
-
-12.1. TIPOS DE RECURSOS
-
--   Imágenes.
--   Fotografías.
--   Logotipos.
--   Documentos PDF.
--   Documentos Office.
--   Videos.
--   Archivos ZIP.
--   Archivos gráficos.
--   Recursos descargables.
--   Plantillas.
--   Otros formatos configurables.
-
-12.2. ORGANIZACIÓN
-
--   Carpetas.
--   Colecciones.
--   Categorías.
--   Etiquetas.
--   Clientes.
--   Campañas.
--   Proyectos.
--   Aplicaciones asociadas.
-
-12.3. INFORMACIÓN DE CADA RECURSO
-
--   Nombre.
--   Descripción.
--   Tipo MIME.
--   Peso.
--   Dimensiones.
--   Fecha de incorporación.
--   Usuario responsable.
--   Cliente asociado.
--   Campaña asociada.
--   Aplicaciones que utilizan el recurso.
-
-12.4. FUNCIONES
-
--   Subir archivos.
--   Subir múltiples archivos.
--   Arrastrar y soltar.
--   Vista previa.
--   Búsqueda.
--   Filtros.
--   Ordenamiento.
--   Renombrar.
--   Duplicar referencias.
--   Descargar.
--   Archivar.
--   Eliminar con validación de dependencias.
-
-Implementar generación automática de miniaturas y versiones optimizadas.
-
-La biblioteca debe utilizar carga diferida y paginación desde servidor.
-
-No cargar archivos originales para representar galerías.
-
-12.5. INTEGRACIÓN
-
-Todos los módulos deben poder consultar y utilizar recursos de ASSETS
-mediante un servicio común.
-
-Ejemplos: - EMMS selecciona imágenes. - QR-CARD selecciona fotografías y
-logotipos. - CAMPAIGNS almacena material de campaña. - REPORTS incorpora
-gráficos y recursos corporativos.
-
-Los recursos deben conservar su relación original y permitir identificar
-dónde están siendo utilizados.
-
-No eliminar físicamente un archivo que tenga dependencias activas sin
-confirmación explícita.
-
-======================================================================
-13. BXC-AGENCY-TASKS SISTEMA DE GESTIÓN DE TAREAS Y PRODUCTIVIDAD
-======================================================================
-
-Desarrollar una herramienta para administrar el trabajo interno de la
-agencia.
-
-Debe funcionar como sistema de gestión de tareas independiente, pero
-conectado con clientes, campañas y aplicaciones.
-
-13.1. GESTIÓN DE TAREAS
-
-Cada tarea debe incluir: - Nombre. - Descripción. - Cliente. -
-Campaña. - Proyecto. - Responsable. - Colaboradores. - Fecha de
-creación. - Fecha de inicio. - Fecha de vencimiento. - Prioridad. -
-Estado. - Etiquetas. - Archivos asociados. - Comentarios. - Historial de
-modificaciones.
-
-13.2. ESTADOS
-
--   Pendiente.
--   En proceso.
--   En revisión.
--   Aprobada.
--   Rechazada.
--   Finalizada.
--   Archivada.
-
-13.3. VISTAS
-
--   Vista Kanban.
--   Vista de lista.
--   Vista calendario.
--   Vista de cronograma.
--   Vista por responsable.
--   Vista por cliente.
--   Vista por campaña.
-
-13.4. FUNCIONES
-
--   Crear tareas.
--   Asignar responsables.
--   Asignar colaboradores.
--   Establecer fechas.
--   Crear subtareas.
--   Crear dependencias entre tareas.
--   Agregar comentarios.
--   Adjuntar archivos.
--   Registrar avances.
--   Duplicar tareas.
--   Reasignar.
--   Filtrar.
--   Buscar.
--   Archivar.
-
-Incorporar indicadores de tareas atrasadas, pendientes y finalizadas.
-
-Implementar notificaciones ante asignaciones, vencimientos y cambios
-relevantes.
-
-13.5. INTEGRACIÓN
-
-Las aplicaciones podrán crear tareas vinculadas a sus propios registros.
-
-Ejemplos: - Una campaña puede generar tareas de producción. - Un
-emailing puede generar una tarea de revisión. - Una QR-CARD puede
-generar una tarea de aprobación. - Una alerta crítica de TIMEUP puede
-generar una tarea de revisión técnica. - Un informe de DATA-VIEWER puede
-generar tareas de optimización.
-
-Cada tarea debe conservar la referencia al módulo y registro que la
-originó.
-
-No duplicar información del registro original.
-
-======================================================================
-14. BXC-AGENCY-REPORTS GENERADOR DE INFORMES PROFESIONALES
+12. BXC-AGENCY-REPORTS GENERADOR DE INFORMES PROFESIONALES
 ======================================================================
 
 Desarrollar un sistema centralizado para generar informes profesionales
@@ -782,9 +569,9 @@ destinados a clientes de la agencia.
 
 Debe recibir información de los diferentes módulos.
 
-14.1. TIPOS DE INFORMES
+12.1. TIPOS DE INFORMES
 
--   Informes de campañas.
+-   Informes de campañas UTM (medidas en STATS).
 -   Informes de email marketing.
 -   Informes de QR.
 -   Informes de tráfico.
@@ -792,25 +579,23 @@ Debe recibir información de los diferentes módulos.
 -   Informes de formularios.
 -   Informes de monitoreo.
 -   Informes de disponibilidad.
--   Informes de actividad.
 -   Informes ejecutivos consolidados.
 
-14.2. CONSTRUCTOR DE INFORMES
+12.2. CONSTRUCTOR DE INFORMES
 
-Permitir: - Crear informes. - Seleccionar cliente. - Seleccionar
-campaña. - Seleccionar período. - Seleccionar módulos de origen. -
+Permitir: - Crear informes. - Seleccionar cliente. - Seleccionar período. - Seleccionar módulos de origen. -
 Seleccionar indicadores. - Ordenar secciones. - Incorporar textos
 explicativos. - Incorporar gráficos. - Incorporar tablas. - Incorporar
 imágenes. - Incorporar logotipo del cliente. - Guardar plantillas.
 
-14.3. DISEÑO
+12.3. DISEÑO
 
 Implementar plantillas: - Ejecutiva. - Técnica. - Marketing. -
 Monitoreo. - Personalizada.
 
 Los informes deben utilizar una identidad visual profesional y uniforme.
 
-14.4. EXPORTACIÓN
+12.4. EXPORTACIÓN
 
 Generar: - PDF. - HTML. - Vista previa pública opcional.
 
@@ -827,79 +612,7 @@ Los informes deben mostrar la fecha de última actualización de sus datos
 y distinguir datos reales de estimaciones o métricas no disponibles.
 
 ======================================================================
-15. BXC-AGENCY-CAMPAIGNS ADMINISTRADOR CENTRAL DE CAMPAÑAS DIGITALES
-======================================================================
-
-Desarrollar una aplicación que permita agrupar y coordinar todas las
-herramientas de la suite bajo una misma campaña.
-
-Este módulo será el centro de organización del trabajo de marketing.
-
-15.1. DATOS DE CAMPAÑA
-
--   Nombre.
--   Cliente.
--   Descripción.
--   Objetivos.
--   Fecha de inicio.
--   Fecha de finalización.
--   Estado.
--   Presupuesto opcional.
--   Responsable.
--   Archivos asociados.
--   Etiquetas.
--   Observaciones.
-
-15.2. ESTADOS
-
--   Planificada.
--   En preparación.
--   Activa.
--   Pausada.
--   Finalizada.
--   Archivada.
-
-15.3. RELACIONES
-
-Una campaña podrá relacionarse con múltiples registros de: - EMMS. -
-QR. - URL. - QR-CARD. - ASSETS. - TASKS. - TIMEUP. - DATA-VIEWER. -
-REPORTS.
-
-Las relaciones deben ser explícitas, trazables y no duplicar registros.
-
-Un recurso podrá asociarse a más de una campaña cuando corresponda.
-
-15.4. DASHBOARD DE CAMPAÑA
-
-Mostrar: - Datos generales. - Objetivos. - Estado. - Calendario. -
-Tareas pendientes. - Emailings relacionados. - Códigos QR. - URLs
-marcadas. - Recursos gráficos. - Sitios monitoreados. - Resultados
-disponibles. - Informes generados.
-
-15.5. SEGUIMIENTO
-
-Incorporar una vista cronológica de actividades: - Fechas importantes. -
-Publicaciones. - Tareas. - Generación de recursos. - Cambios. -
-Resultados.
-
-Permitir identificar rápidamente qué elementos están pendientes, activos
-o finalizados.
-
-15.6. INTEGRACIÓN UTM
-
-Utilizar URL & UTM Engine central.
-
-Cada campaña debe disponer de un identificador único y una configuración
-UTM predeterminada opcional.
-
-Los módulos que generen URLs podrán heredar los parámetros de campaña,
-permitiendo sobrescribirlos individualmente.
-
-No modificar automáticamente enlaces existentes sin autorización del
-usuario.
-
-======================================================================
-16. INTEGRACIÓN GLOBAL ENTRE MÓDULOS
+13. INTEGRACIÓN GLOBAL ENTRE MÓDULOS
 ======================================================================
 
 BXC-AGENCY-CORE debe incorporar un sistema de relaciones entre
@@ -919,18 +632,16 @@ Core.
 
 Incorporar eventos para comunicar acciones entre módulos.
 
-Ejemplos: - Al crear una campaña, permitir generar tareas. - Al crear un
-emailing, permitir asociarlo a una campaña. - Al generar un QR, permitir
-utilizar una URL de campaña. - Al detectar una caída en TIMEUP, permitir
-generar una tarea. - Al finalizar una campaña, permitir generar un
-informe. - Al crear un informe, permitir asociarlo al cliente y a la
-campaña.
+Ejemplos: - Al generar un QR, permitir utilizar una URL marcada. - Al
+modificar una URL marcada, regenerar los QR vinculados. - Al crear un
+informe, asociarlo al cliente. - REPORTS consulta STATS (local o vía
+DATA-VIEWER) para tráfico, campañas UTM y conversiones de las piezas.
 
 Las integraciones deben ser opcionales y configurables cuando la acción
 no sea obligatoria.
 
 ======================================================================
-17. REQUISITOS TÉCNICOS GENERALES
+14. REQUISITOS TÉCNICOS GENERALES
 ======================================================================
 
 Desarrollar siguiendo estándares WordPress.
@@ -959,7 +670,7 @@ Las bibliotecas utilizadas deben estar documentadas y tener licencias
 compatibles con la distribución de los plugins.
 
 ======================================================================
-18. GESTIÓN DE DATOS Y RENDIMIENTO
+15. GESTIÓN DE DATOS Y RENDIMIENTO
 ======================================================================
 
 No utilizar CPT para almacenar grandes volúmenes de eventos,
@@ -985,7 +696,7 @@ Las consultas deben ser medibles y optimizables. Evitar N+1 queries y
 consultas sin límites.
 
 ======================================================================
-19. EXPERIENCIA DE USUARIO
+16. EXPERIENCIA DE USUARIO
 ======================================================================
 
 Toda la suite debe sentirse como una única aplicación profesional.
@@ -1006,7 +717,7 @@ Evitar interfaces sobrecargadas. Priorizar información relevante,
 jerarquía visual y facilidad de uso.
 
 ======================================================================
-20. INSTALACIÓN Y ACTUALIZACIONES
+17. INSTALACIÓN Y ACTUALIZACIONES
 ======================================================================
 
 El Core debe encargarse de: - Registrar módulos. - Verificar
@@ -1027,7 +738,7 @@ documentada.
 No realizar operaciones destructivas durante una actualización.
 
 ======================================================================
-21. SEGURIDAD, PRIVACIDAD Y OPERACIÓN
+18. SEGURIDAD, PRIVACIDAD Y OPERACIÓN
 ======================================================================
 
 Aplicar principio de mínimo privilegio.
@@ -1035,7 +746,7 @@ Aplicar principio de mínimo privilegio.
 Proteger endpoints públicos mediante tokens aleatorios, revocables y de
 alcance limitado.
 
-Las credenciales de DATA-LINK deben almacenarse protegidas y nunca
+Las claves de conexión de STATS deben almacenarse protegidas y nunca
 exponerse en interfaces, logs o respuestas API.
 
 Implementar cifrado de secretos cuando sea viable, rotación, revocación
@@ -1056,7 +767,7 @@ No presentar métricas como exactas si son estimaciones o están afectadas
 por bloqueadores, cookies, bots o limitaciones del navegador.
 
 ======================================================================
-22. PLAN DE DESARROLLO
+19. PLAN DE DESARROLLO
 ======================================================================
 
 Desarrollar por etapas, manteniendo desde el comienzo la arquitectura
@@ -1066,8 +777,8 @@ ETAPA 1 — FOUNDATION - BXC-AGENCY-CORE. - Design System. - Access
 Manager. - Client Manager. - Dashboard. - API. - Notification Center. -
 Scheduler. - Audit Manager. - Sistema de relaciones entre módulos.
 
-ETAPA 2 — ORGANIZACIÓN - BXC-AGENCY-ASSETS. - BXC-AGENCY-TASKS. -
-BXC-AGENCY-CAMPAIGNS.
+ETAPA 2 — ORGANIZACIÓN (retirada en el paso 6: ASSETS, TASKS y
+CAMPAIGNS ya no forman parte de la suite).
 
 ETAPA 3 — GENERADORES - BXC-AGENCY-URL. - BXC-AGENCY-QR. -
 BXC-AGENCY-QR-CARD. - BXC-AGENCY-EMMS.
@@ -1075,8 +786,8 @@ BXC-AGENCY-QR-CARD. - BXC-AGENCY-EMMS.
 ETAPA 4 — MONITOREO - BXC-AGENCY-TIMEUP. - Alertas. - Historial. -
 Dashboard de monitoreo.
 
-ETAPA 5 — ANALÍTICA - BXC-AGENCY-DATA-LINK. - BXC-AGENCY-DATA-VIEWER. -
-Sincronización. - Informes de datos.
+ETAPA 5 — ANALÍTICA - BXC-AGENCY-STATS. - BXC-AGENCY-DATA-VIEWER
+(conectado a STATS). - Informes de datos.
 
 ETAPA 6 — REPORTING - BXC-AGENCY-REPORTS. - Plantillas. - Exportación
 PDF. - Informes consolidados.
@@ -1086,7 +797,7 @@ funcionales. - Pruebas de seguridad. - Pruebas de rendimiento. - Pruebas
 de compatibilidad. - Pruebas de instalación y actualización.
 
 ======================================================================
-23. METODOLOGÍA DE DESARROLLO Y ENTREGA
+20. METODOLOGÍA DE DESARROLLO Y ENTREGA
 ======================================================================
 
 No desarrollar prototipos aislados que luego deban ser reemplazados por
@@ -1119,7 +830,7 @@ El agente de desarrollo debe informar claramente qué está implementado,
 qué está probado, qué está pendiente y qué limitaciones existen.
 
 ======================================================================
-24. CRITERIOS DE ACEPTACIÓN FINAL
+21. CRITERIOS DE ACEPTACIÓN FINAL
 ======================================================================
 
 La plataforma se considerará funcional cuando:
@@ -1135,21 +846,18 @@ La plataforma se considerará funcional cuando:
 9.  Los archivos ZIP sean descargables y válidos.
 10. Los enlaces públicos funcionen con permisos controlados.
 11. TIMEUP ejecute inspecciones y registre resultados.
-12. DATA-LINK recopile información sin interferir con los sitios.
-13. DATA-VIEWER conecte múltiples instalaciones.
+12. STATS mida los sitios sin interferir con ellos.
+13. DATA-VIEWER conecte múltiples sitios con STATS y muestre sus datos.
 14. Las conexiones estén autenticadas y protegidas.
 15. Los informes presenten información real y verificable.
 16. Las operaciones sensibles estén protegidas.
-17. ASSETS permita compartir recursos entre aplicaciones.
-18. TASKS gestione tareas vinculadas a clientes y módulos.
-19. CAMPAIGNS agrupe recursos y herramientas bajo campañas.
-20. REPORTS genere informes consolidados y exportables.
-21. Las relaciones entre registros no generen duplicaciones.
-22. La desactivación de un módulo no destruya datos de otros.
-23. Sea posible incorporar nuevas aplicaciones sin reconstruir el Core.
+17. REPORTS genere informes consolidados y exportables.
+18. Las relaciones entre registros no generen duplicaciones.
+19. La desactivación de un módulo no destruya datos de otros.
+20. Sea posible incorporar nuevas aplicaciones sin reconstruir el Core.
 
 ======================================================================
-25. PRINCIPIOS ARQUITECTÓNICOS NO NEGOCIABLES
+22. PRINCIPIOS ARQUITECTÓNICOS NO NEGOCIABLES
 ======================================================================
 
 1.  BXC-AGENCY-CORE debe ser pequeño, estable y responsable de servicios
@@ -1163,31 +871,30 @@ La plataforma se considerará funcional cuando:
 
 4.  Los estilos y componentes se comparten mediante Design System.
 
-5.  Los recursos se comparten mediante ASSETS.
+5.  Las métricas se obtienen mediante STATS (local o en sitios de
+    clientes, vía DATA-VIEWER).
 
-6.  Las tareas se administran mediante TASKS.
+6.  Las campañas se identifican con parámetros UTM en cada pieza.
 
-7.  Las campañas se organizan mediante CAMPAIGNS.
+7.  Los informes se generan mediante REPORTS.
 
-8.  Los informes se generan mediante REPORTS.
-
-9.  Las aplicaciones no deben compartir indiscriminadamente sus tablas
+8.  Las aplicaciones no deben compartir indiscriminadamente sus tablas
     ni su lógica interna.
 
-10. Las relaciones deben ser explícitas, trazables y administradas por
+9.  Las relaciones deben ser explícitas, trazables y administradas por
     servicios del Core.
 
-11. La seguridad debe verificarse en servidor en todas las operaciones.
+10. La seguridad debe verificarse en servidor en todas las operaciones.
 
-12. Las galerías, listados e historiales deben utilizar paginación y
+11. Las galerías, listados e historiales deben utilizar paginación y
     límites reales.
 
-13. Los procesos pesados deben ejecutarse de forma asíncrona.
+12. Los procesos pesados deben ejecutarse de forma asíncrona.
 
-14. La instalación, actualización y desactivación de cada módulo deben
+13. La instalación, actualización y desactivación de cada módulo deben
     ser independientes y seguras.
 
-15. No sacrificar seguridad, rendimiento ni mantenibilidad para acelerar
+14. No sacrificar seguridad, rendimiento ni mantenibilidad para acelerar
     una demostración visual.
 
 ======================================================================
@@ -1201,9 +908,8 @@ administrable desde el Front-End de WordPress.
 El resultado debe ser un ecosistema profesional de aplicaciones, no una
 colección de plugins independientes.
 
-La suite debe permitir gestionar clientes, campañas, recursos, tareas,
-emailings, códigos QR, URLs, tarjetas digitales, monitoreo de sitios,
-analítica e informes desde una experiencia única.
+La suite debe permitir gestionar clientes, emailings, códigos QR, URLs, tarjetas digitales, monitoreo de sitios,
+analítica propia e informes desde una experiencia única.
 
 La arquitectura debe permitir desarrollar e incorporar futuras
 aplicaciones sin reconstruir el núcleo.
